@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Demo: Battery Feed-in Control</title>
+<meta name="description" content="Usable demo of the Home Assistant card for controlling the feed-in of a battery system.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#111);--primary-text-color:light-dark(#212121,#e1e1e1);--secondary-text-color:light-dark(#646464,#9b9b9b);--card-background-color:light-dark(#fff,#1c1c1c);--divider-color:light-dark(rgba(0,0,0,.12),rgba(225,225,225,.14));--primary-color:light-dark(#0277bd,#29a3e0);--text-primary-color:light-dark(#fff,#06202e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--primary-text-color);font:16px/1.4 Roboto,system-ui,sans-serif;overflow-x:clip}
+main{max-width:960px;margin:0 auto;padding:16px 12px 32px;display:grid;gap:16px}
+ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}
+#sim{border-radius:12px;padding:14px 16px;border:1px dashed var(--secondary-text-color);display:grid;gap:2px 28px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+#sim h2{font-size:16px;font-weight:500;margin:0;grid-column:1/-1}
+#sim p{font-size:14px;color:var(--secondary-text-color);margin:2px 0 6px;grid-column:1/-1}
+#sim label{display:grid;grid-template-columns:1fr auto;font-size:15px}
+#sim input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--primary-color)}
+#sim select{grid-column:1/-1;height:44px;font:inherit;padding:0 10px;border-radius:10px;border:1px solid var(--divider-color);background:var(--card-background-color);color:inherit}
+#sim output{font-weight:500;font-variant-numeric:tabular-nums}
+#fuss{margin:0;font-size:14px;color:var(--secondary-text-color)}#fuss a{color:var(--primary-color)}
+</style></head><body><main>
+<battery-feed-in-card id="karte"></battery-feed-in-card>
+<section id="sim"><h2 data-de="Demo steuern" data-en="Demo controls"></h2><p data-de="Erfundene Messwerte. In der Demo schaltet alles sofort, in echt gelten Wartezeiten." data-en="Invented readings. The demo switches instantly, the real system has waiting times."></p>
+<label for="s_spr">Sprache / Language<span></span><select id="s_spr"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+<label for="s_bild"><span data-de="Bild" data-en="Image"></span><span></span><select id="s_bild"><option value="house" data-de="Einfamilienhaus" data-en="Detached house"></option><option value="city" data-de="Stadtwohnung" data-en="City apartment"></option><option value="bungalow">Bungalow</option><option value="drawn" data-de="Gezeichnet" data-en="Drawn"></option></select></label>
+<label for="s_sm">Smartmeter<span></span><select id="s_sm"><option value="1" data-de="vorhanden" data-en="available"></option><option value="" data-de="nicht vorhanden" data-en="not available"></option></select></label>
+<label for="s_so"><span data-de="Solarsensor" data-en="Solar sensor"></span><span></span><select id="s_so"><option value="1" data-de="vorhanden" data-en="available"></option><option value="" data-de="nicht vorhanden" data-en="not available"></option></select></label>
+<label for="s_uhr"><span data-de="Uhrzeit" data-en="Time"></span><output id="o_uhr"></output><input type="range" id="s_uhr" min="0" max="1435" step="5" value="765"></label>
+<label for="s_pv"><span data-de="Sonne" data-en="Solar"></span><output id="o_pv"></output><input type="range" id="s_pv" min="0" max="800" step="10" value="340"></label>
+<label for="s_last"><span data-de="Verbrauch im Haus" data-en="House consumption"></span><output id="o_last"></output><input type="range" id="s_last" min="50" max="1500" step="10" value="310"></label>
+<label for="s_soc"><span data-de="Akkustand" data-en="Battery level"></span><output id="o_soc"></output><input type="range" id="s_soc" min="5" max="100" value="62"></label></section>
+<p id="fuss"><span data-de="Demo ohne Verbindung zu echten Geräten." data-en="Demo without a connection to real devices."></span> <a id="projekt" data-de="Projekt und Anleitung auf GitHub" data-en="Project and instructions on GitHub"></a></p>
+</main>
+<!-- Symbole: Material Design Icons, Apache 2.0, pictogrammers.com -->
+<script>
+{const I={"tune-variant":"M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z","pause":"M14,19H18V5H14M6,19H10V5H6V19Z","power":"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13","flash":"M7,2V13H10V22L17,10H13L17,2H7Z","calendar-clock":"M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z","auto-mode":"M19.8 5.67C21.05 7.19 21.82 9.04 22 11H19.94C19.74 9.57 19.16 8.22 18.26 7.1L19.8 5.67M13 2.05C14.96 2.24 16.81 3 18.33 4.26L16.9 5.69C15.77 4.8 14.42 4.24 13 4.05V2.05M11 2.06C9.04 2.26 7.19 3.03 5.67 4.27L7.1 5.69C8.23 4.81 9.58 4.24 11 4.06V2.06M4.26 5.67L5.63 7.06V7.1C4.75 8.23 4.18 9.58 4 11H2C2.21 9.04 3 7.18 4.26 5.67M2 14V19L3.6 17.4C5.38 20.17 8.47 22 12 22C16.82 22 20.87 18.55 21.8 14H19.75C18.86 17.45 15.72 20 12 20C9.05 20 6.39 18.39 5 16L7 14H2M12 17L13.56 13.58L17 12L13.56 10.44L12 7L10.43 10.44L7 12L10.43 13.58L12 17Z","chevron-down":"M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z","weather-sunny":"M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z","battery-heart-variant":"M16.67 4H15V2H9V4H7.33A1.34 1.34 0 0 0 6 5.33V20.67A1.34 1.34 0 0 0 7.33 22H16.67A1.34 1.34 0 0 0 18 20.67V5.33A1.34 1.34 0 0 0 16.67 4M12.58 15.64L12 16.17L11.42 15.64C9.36 13.77 8 12.54 8 11A2.18 2.18 0 0 1 10.2 8.8A2.4 2.4 0 0 1 12 9.63A2.4 2.4 0 0 1 13.8 8.8A2.18 2.18 0 0 1 16 11C16 12.54 14.64 13.77 12.58 15.64Z"};
+customElements.define('ha-icon',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML=`<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}</style><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${I[this.getAttribute('icon').slice(4)]}"/></svg>`}});
+customElements.define('ha-card',class extends HTMLElement{});}
+</script>
+<!-- Karte und Bilder kommen aus ../www und sind damit immer auf dem Stand des Repositorys -->
+<script src="../www/battery-feed-in-card.js"></script>
+<script>
+{const $=i=>document.getElementById(i),k=$('karte'),S={},E='bfc_';
+// ha-card sitzt im Shadow-DOM: Rahmen wie in Home Assistant
+const put=(id,state,a={})=>S[id]={entity_id:id,state:String(state),attributes:{...(S[id]||{}).attributes,...a}};
+const N=(n,v,min,max,step)=>put('input_number.'+E+n,v,{min,max,step});
+N('device_min',50,0,1000,5);N('device_max',800,100,5000,50);N('device_step',10,1,100,1);
+N('fixed',200,0,5000,1);[200,150,250,100].forEach((v,i)=>N('power_'+(i+1),v,0,5000,1));
+N('target',30,0,500,10);[1,2,3,4].forEach(i=>{N('target_'+i,[30,30,50,0][i-1],0,500,10);N('min_'+i,0,0,5000,1);N('max_'+i,[400,800,600,300][i-1],0,5000,1)});N('min',0,0,5000,1);N('max',800,0,5000,1);N('tolerance',20,0,200,5);N('step',200,10,5000,10);N('interval',60,10,600,10);N('average',10,0,30,5);
+N('battery_min',15,0,95,1);N('battery_release',5,1,50,1);N('passthrough_min',150,0,5000,10);N('pv_min',150,0,5000,10);N('pv_off',50,0,5000,10);N('pv_delay',1,0,30,1);
+['06:00','09:00','17:00','22:00'].forEach((t,i)=>put('input_datetime.'+E+'start_'+(i+1),t+':00'));
+['Fester Wert','Automatik','Fester Wert','Fester Wert'].forEach((t,i)=>put('input_select.'+E+'type_'+(i+1),t));
+put('input_datetime.'+E+'pv_from','08:00:00');put('input_datetime.'+E+'pv_until','19:00:00');
+put('input_select.'+E+'mode','Zeitplan');put('input_boolean.'+E+'passthrough','on');put('input_boolean.'+E+'battery_locked','off');put('input_boolean.'+E+'pv_ok','off');
+const n=x=>+S['input_number.'+E+x].state,s=(d,x)=>S[d+'.'+E+x].state,M=t=>{const p=t.split(':');return p[0]*60+ +p[1]},C=(a,b,x)=>Math.max(a,Math.min(b,x));
+let ist=0;
+const c=document.createElement('style');c.textContent='ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}';
+let spr=new URLSearchParams(location.search).get('lang')||(/^de/i.test(navigator.language)?'de':'en');if(spr!=='de')spr='en';
+function sprache(x){
+ spr=$('s_spr').value=document.documentElement.lang=x;
+ document.title=x==='de'?'Demo: Speicher-Einspeisung für Home Assistant':'Demo: Battery Feed-in Control';
+ document.querySelectorAll('[data-de]').forEach(e=>e.textContent=e.dataset[x]);
+ $('projekt').href='https://github.com/tortengraeber/battery-feed-in-control'+(x==='de'?'/blob/main/README.de.md':'');
+}
+function calc(pvEingabe){
+ const u=+$('s_uhr').value,pv=+$('s_pv').value,last=+$('s_last').value,soc=+$('s_soc').value,mo=s('input_select','mode'),so=!!$('s_so').value,sm=!!$('s_sm').value;
+ const gx=n('device_max'),gn=Math.min(gx,Math.max(1,n('device_min'))),ra=n('device_step'),R=x=>Math.round(x/ra)*ra;
+ let nr=0,b=-1,lz=1,mx=-1;for(let i=1;i<5;i++){const t=M(s('input_datetime','start_'+i));if(t<=u&&t>b){nr=i;b=t}if(t>mx){lz=i;mx=t}}nr=nr||lz;
+ const art=mo==='Zeitplan'?s('input_select','type_'+nr):mo,ti=mo==='Zeitplan'?`Zeitplan ${nr}, ${art}`:art;
+ let sp=s('input_boolean','battery_locked')==='on',fr=s('input_boolean','pv_ok')==='on',st='Pause: Automation greift nicht ein';
+ if(mo!=='Pause'){
+  if(soc<=n('battery_min'))sp=true;else if(soc>=Math.min(100,n('battery_min')+n('battery_release')))sp=false;
+  const pm=so?n('pv_min'):0;fr=fr&&!pvEingabe?pv>=Math.min(pm,n('pv_off')):pv>=pm;
+  const a=M(s('input_datetime','pv_from')),e=M(s('input_datetime','pv_until')),fen=a===e||(a<e?a<=u&&u<e:u>=a||u<e),ps=pm>0&&fen&&!fr;
+  let w=0;if(art==='Fester Wert'){const f=n(mo==='Zeitplan'?'power_'+nr:'fixed');w=f<=0?0:C(gn,gx,R(f))}
+  if(art==='Automatik'){const z=mo==='Zeitplan'?'_'+nr:'',hi=C(gn,gx,n('max'+z)),m=n('min'+z),lo=m<=0?0:C(gn,hi,m),q=n('target'+z);w=!sm?lo:Math.min(hi,Math.abs(last-ist-q)<=n('tolerance')?ist:R(last-q));w=w>=gn||lo>0?Math.max(lo,w):w*2>=gn?gn:0}
+  let r=w;if(ps)r=0;else if(sp&&w>0)r=so&&s('input_boolean','passthrough')==='on'&&pv>=Math.max(gn,n('passthrough_min')-(ist?50:0))?Math.max(gn,Math.min(w,Math.floor(pv/ra)*ra)):0;
+  const oh=art==='Automatik'&&!sm?', ohne Smartmeter':'';
+  ist=r;st=ps&&w>0?`${ti}: aus, wartet auf ${pm} W Sonne`:!r?(w>0?`${ti}: aus, Akku ${soc} % unter Untergrenze`:ti+(art==='Aus'?'':': 0 W'+oh)):`${ti}: ${r} W${sp?', nur Sonnenstrom':''}${oh}`;
+ }
+ put('input_boolean.'+E+'battery_locked',sp?'on':'off');put('input_boolean.'+E+'pv_ok',fr?'on':'off');put('input_text.'+E+'status',st);
+ put('sensor.pv',pv);put('sensor.akku',soc);const mw=Math.round(ist*.97);put('sensor.messung',mw,{unit_of_measurement:'W'});put('sensor.netz',last-mw);put('number.ausgang',ist,{min:0,max:5000});
+ put('sun.sun','x',{elevation:-Math.cos(u/1440*2*Math.PI)*40+4});
+ $('o_uhr').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60).padStart(2,'0');$('o_pv').textContent=pv+' W';$('o_last').textContent=last+' W';$('o_soc').textContent=soc+' %';
+ k.hass={states:{...S},callService,language:spr};
+ if(!c.isConnected)k.shadowRoot.append(c);
+}
+async function callService(d,x,a){put(a.entity_id,d==='input_boolean'?x.slice(5):a.value??a.option??a.time);calc(/pv_(min|off)$/.test(a.entity_id))}
+k._jetzt=()=>new Date(2026,5,1,0,+$('s_uhr').value);
+const cfg={image_path:'../www/battery-feed-in/',image:'house',output:'number.ausgang',battery:'sensor.akku',solar:'sensor.pv',grid:'sensor.netz',measurement:'sensor.messung'};
+const setz=()=>{k.setConfig({...cfg,image:$('s_bild').value,grid:$('s_sm').value?cfg.grid:undefined,solar:$('s_so').value?cfg.solar:undefined});calc()};k.setConfig(cfg);['s_bild','s_sm','s_so'].forEach(i=>$(i).addEventListener('change',setz));
+$('s_spr').addEventListener('change',e=>{sprache(e.target.value);try{history.replaceState(null,'','?lang='+spr)}catch{}calc()});sprache(spr);
+$('sim').addEventListener('input',()=>calc());calc();
+window.demo={S,calc};}
+</script></body></html>

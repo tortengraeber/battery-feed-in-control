@@ -1,0 +1,29 @@
+# Changelog
+
+## 0.1.0 – 2026-12-31 (beta)
+
+First version, based on
+[anker-e1600-home-assistant](https://github.com/tortengraeber/anker-e1600-home-assistant) 2.7.0.
+
+- Independent of the manufacturer: any battery system whose output power can be set
+  in Home Assistant
+- Output switch, smart meter and solar sensor are optional
+- Minimum and maximum power and step size of the device can be set
+- Time between changes from 10 seconds, averaging of the smart meter from 0 to 30 seconds
+- Smart meters with inverted sign and sensors in kW
+- Automatic mode can go down to 0 W
+- Package, blueprint, card, instructions and demo in English and German
+
+---
+
+Erste Version, auf Grundlage von
+[anker-e1600-home-assistant](https://github.com/tortengraeber/anker-e1600-home-assistant) 2.7.0.
+
+- Unabhängig vom Hersteller: jeder Speicher, dessen Ausgangsleistung sich in Home
+  Assistant einstellen lässt
+- Schalter, Smartmeter und Solarsensor sind optional
+- Kleinste und größte Leistung und Schrittweite des Geräts einstellbar
+- Abstand zwischen Änderungen ab 10 Sekunden, Smartmeter über 0 bis 30 Sekunden gemittelt
+- Zähler mit umgekehrtem Vorzeichen und Sensoren in kW
+- Automatik kann bis auf 0 W herunterregeln
+- Paket, Blueprint, Karte, Anleitung und Demo auf Englisch und Deutsch

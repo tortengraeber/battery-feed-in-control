@@ -1,0 +1,571 @@
+# ======================================================================
+# Battery Feed-in Control - Helfer
+# Version 0.1.0
+# https://github.com/tortengraeber/battery-feed-in-control
+#
+# Ablage: /config/packages/battery_feed_in.yaml
+# Hier muss NICHTS angepasst werden. Alle Werte stellst du in der
+# Oberfläche ein, die Geräte wählst du im Blueprint aus.
+# ======================================================================
+
+input_select:
+
+  bfc_mode:
+    name: "Betriebsart"
+    icon: mdi:solar-power-variant
+    options:
+      - "Pause"         # Automation greift nicht ein
+      - "Aus"           # Einspeisung wird ausgeschaltet
+      - "Fester Wert"   # immer der feste Wert
+      - "Zeitplan"      # vier Abschnitte, siehe unten
+      - "Automatik"     # Regelung nach Smartmeter
+
+  bfc_type_1:
+    name: "Abschnitt 1: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  bfc_type_2:
+    name: "Abschnitt 2: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  bfc_type_3:
+    name: "Abschnitt 3: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+  bfc_type_4:
+    name: "Abschnitt 4: Art"
+    icon: mdi:format-list-bulleted
+    options:
+      - "Fester Wert"
+      - "Automatik"
+      - "Aus"
+
+
+input_datetime:
+
+  # Ein Abschnitt gilt, bis der nächste beginnt (auch über Mitternacht)
+
+  bfc_start_1:
+    name: "Abschnitt 1: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  bfc_start_2:
+    name: "Abschnitt 2: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  bfc_start_3:
+    name: "Abschnitt 3: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  bfc_start_4:
+    name: "Abschnitt 4: Beginn"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  # In diesem Zeitraum gilt der PV-Mindestwert. Beginn = Ende: ganztägig.
+  bfc_pv_from:
+    name: "PV-Mindestwert gilt ab"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-start
+
+  bfc_pv_until:
+    name: "PV-Mindestwert gilt bis"
+    has_date: false
+    has_time: true
+    icon: mdi:clock-end
+
+  # Intern, nicht verändern
+  bfc_last_command:
+    name: "Letzter Befehl an den Speicher"
+    has_date: true
+    has_time: true
+    icon: mdi:clock-check-outline
+
+
+input_number:
+
+  # Was der Speicher kann. Die Karte bietet nur Werte in diesen Grenzen an.
+  bfc_device_min:
+    name: "Speicher: kleinste Leistung"
+    min: 0
+    max: 1000
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_device_max:
+    name: "Speicher: größte Leistung"
+    min: 100
+    max: 5000
+    step: 50
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  bfc_device_step:
+    name: "Speicher: Schrittweite"
+    min: 1
+    max: 100
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:stairs
+
+  bfc_fixed:
+    name: "Fester Wert"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  bfc_power_1:
+    name: "Abschnitt 1: Leistung"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  bfc_power_2:
+    name: "Abschnitt 2: Leistung"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  bfc_power_3:
+    name: "Abschnitt 3: Leistung"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  bfc_power_4:
+    name: "Abschnitt 4: Leistung"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:flash
+
+  # Automatik
+  bfc_target:
+    name: "Zielwert Netzbezug"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  bfc_min:
+    name: "Minimum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_max:
+    name: "Maximum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  bfc_tolerance:
+    name: "Toleranz"
+    min: 0
+    max: 200
+    step: 5
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:plus-minus
+
+  bfc_step:
+    name: "Größte Erhöhung pro Schritt"
+    min: 10
+    max: 5000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:stairs-up
+
+  bfc_interval:
+    name: "Abstand zwischen Änderungen"
+    min: 10
+    max: 600
+    step: 10
+    unit_of_measurement: "s"
+    mode: box
+    icon: mdi:timer-outline
+
+  bfc_average:
+    name: "Netzbezug mitteln über"
+    min: 0
+    max: 30
+    step: 5
+    unit_of_measurement: "s"
+    mode: box
+    icon: mdi:chart-bell-curve
+
+  # Automatik im Zeitplan: eigene Werte je Abschnitt
+  bfc_target_1:
+    name: "Abschnitt 1: Zielwert Netzbezug"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  bfc_min_1:
+    name: "Abschnitt 1: Minimum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_max_1:
+    name: "Abschnitt 1: Maximum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  bfc_target_2:
+    name: "Abschnitt 2: Zielwert Netzbezug"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  bfc_min_2:
+    name: "Abschnitt 2: Minimum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_max_2:
+    name: "Abschnitt 2: Maximum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  bfc_target_3:
+    name: "Abschnitt 3: Zielwert Netzbezug"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  bfc_min_3:
+    name: "Abschnitt 3: Minimum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_max_3:
+    name: "Abschnitt 3: Maximum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  bfc_target_4:
+    name: "Abschnitt 4: Zielwert Netzbezug"
+    min: 0
+    max: 500
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:target
+
+  bfc_min_4:
+    name: "Abschnitt 4: Minimum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-down
+
+  bfc_max_4:
+    name: "Abschnitt 4: Maximum"
+    min: 0
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:arrow-collapse-up
+
+  # Akku
+  bfc_battery_min:
+    name: "Akku-Untergrenze"
+    min: 0
+    max: 95
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-20
+
+  bfc_battery_release:
+    name: "Wieder freigeben nach + Prozent"
+    min: 1
+    max: 50
+    step: 1
+    unit_of_measurement: "%"
+    mode: box
+    icon: mdi:battery-arrow-up
+
+  bfc_passthrough_min:
+    name: "Sonnenstrom durchleiten ab"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:solar-power
+
+  # Mindest-PV: Einspeisung erst ab dieser Sonnenleistung (0 = nicht prüfen)
+  bfc_pv_min:
+    name: "Einspeisen erst ab PV-Leistung"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:weather-sunny
+
+  bfc_pv_off:
+    name: "Wieder aus unter PV-Leistung"
+    min: 0
+    max: 5000
+    step: 10
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:weather-cloudy
+
+  bfc_pv_delay:
+    name: "Wartezeit vor dem Umschalten"
+    min: 0
+    max: 30
+    step: 1
+    unit_of_measurement: "min"
+    mode: box
+    icon: mdi:timer-sand
+
+  # Intern, nicht verändern
+  bfc_pv_since:
+    name: "PV-Schwelle erreicht seit"
+    min: 0
+    max: 9999999999
+    step: 1
+    mode: box
+    icon: mdi:timer-sand
+
+  # Intern, nicht verändern
+  bfc_last_setpoint:
+    name: "Letzter Sollwert"
+    min: -1
+    max: 5000
+    step: 1
+    unit_of_measurement: "W"
+    mode: box
+    icon: mdi:history
+
+
+input_boolean:
+
+  bfc_passthrough:
+    name: "Bei Akkusperre Sonnenstrom durchleiten"
+    icon: mdi:solar-power
+
+  # Intern, nicht verändern
+  bfc_battery_locked:
+    name: "Akkusperre aktiv"
+    icon: mdi:battery-lock
+
+  # Intern, nicht verändern
+  bfc_pv_ok:
+    name: "PV-Leistung reicht"
+    icon: mdi:weather-sunny-alert
+
+  # Intern: merkt sich, dass die Startwerte schon gesetzt wurden
+  bfc_ready:
+    name: "Einspeisung eingerichtet"
+    icon: mdi:check-circle-outline
+
+
+input_text:
+
+  bfc_status:
+    name: "Status"
+    max: 255
+    icon: mdi:information-outline
+
+
+# Startwerte: werden beim ersten Start automatisch einmal gesetzt.
+# Von Hand gestartet setzt das Skript alles wieder darauf zurück.
+script:
+
+  bfc_defaults:
+    alias: "Einspeisung: Startwerte setzen"
+    icon: mdi:restore
+    sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.bfc_mode
+        data:
+          option: "Pause"
+
+      - repeat:
+          for_each:
+            - { name: device_min, value: 50 }
+            - { name: device_max, value: 800 }
+            - { name: device_step, value: 10 }
+            - { name: fixed, value: 200 }
+            - { name: power_1, value: 200 }
+            - { name: power_2, value: 150 }
+            - { name: power_3, value: 250 }
+            - { name: power_4, value: 100 }
+            - { name: target, value: 30 }
+            - { name: min, value: 0 }
+            - { name: max, value: 800 }
+            - { name: tolerance, value: 20 }
+            - { name: step, value: 200 }
+            - { name: interval, value: 60 }
+            - { name: average, value: 10 }
+            - { name: battery_min, value: 15 }
+            - { name: battery_release, value: 5 }
+            - { name: passthrough_min, value: 150 }
+            - { name: pv_min, value: 150 }
+            - { name: pv_off, value: 50 }
+            - { name: pv_delay, value: 1 }
+          sequence:
+            - action: input_number.set_value
+              target:
+                entity_id: "input_number.bfc_{{ repeat.item.name }}"
+              data:
+                value: "{{ repeat.item.value }}"
+
+      - repeat:
+          for_each:
+            - { nr: 1, start: "06:00:00", type: "Fester Wert" }
+            - { nr: 2, start: "09:00:00", type: "Automatik" }
+            - { nr: 3, start: "17:00:00", type: "Fester Wert" }
+            - { nr: 4, start: "22:00:00", type: "Fester Wert" }
+          sequence:
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: "input_datetime.bfc_start_{{ repeat.item.nr }}"
+              data:
+                time: "{{ repeat.item.start }}"
+            - action: input_select.select_option
+              target:
+                entity_id: "input_select.bfc_type_{{ repeat.item.nr }}"
+              data:
+                option: "{{ repeat.item.type }}"
+
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.bfc_pv_from
+        data:
+          time: "08:00:00"
+      - action: input_datetime.set_datetime
+        target:
+          entity_id: input_datetime.bfc_pv_until
+        data:
+          time: "19:00:00"
+
+      - action: script.bfc_copy_automatic
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.bfc_passthrough
+            - input_boolean.bfc_ready
+
+  # Übernimmt die Werte der Betriebsart Automatik in alle vier Abschnitte
+  bfc_copy_automatic:
+    alias: "Einspeisung: Automatik-Werte in alle Abschnitte kopieren"
+    icon: mdi:content-copy
+    sequence:
+      - repeat:
+          for_each: [1, 2, 3, 4]
+          sequence:
+            - variables:
+                nr: "{{ repeat.item }}"
+            - repeat:
+                for_each: ["target", "min", "max"]
+                sequence:
+                  - action: input_number.set_value
+                    target:
+                      entity_id: "input_number.bfc_{{ repeat.item }}_{{ nr }}"
+                    data:
+                      value: "{{ states('input_number.bfc_' ~ repeat.item) | float }}"
+
+
+automation:
+
+  - id: bfc_first_start
+    alias: "Einspeisung: Startwerte beim ersten Start"
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.bfc_ready
+        state: "off"
+    actions:
+      - action: script.bfc_defaults

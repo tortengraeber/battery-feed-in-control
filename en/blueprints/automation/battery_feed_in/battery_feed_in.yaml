@@ -1,0 +1,530 @@
+blueprint:
+  name: "Battery Feed-in Control (fixed / schedule / automatic)"
+  description: >
+    Controls the feed-in of a battery system, independent of the manufacturer.
+    All values come from the package "battery_feed_in.yaml" and are set in the
+    user interface. Only select the device entities here.
+    Version 0.1.0
+  domain: automation
+  source_url: https://github.com/tortengraeber/battery-feed-in-control/blob/main/en/blueprints/automation/battery_feed_in/battery_feed_in.yaml
+  homeassistant:
+    min_version: "2025.5.0"
+
+  input:
+
+    output_number:
+      name: Output power of the battery system
+      description: Number entity in W that sets the feed-in power.
+      selector:
+        entity:
+          filter:
+            domain: [number, input_number]
+
+    battery_sensor:
+      name: State of charge
+      description: Battery level in percent.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: battery
+
+    output_switch:
+      name: Output switch (optional)
+      description: >
+        On = the battery system delivers power. Without a switch, 0 W is sent
+        to turn it off, so the output power must accept that.
+      default: ""
+      selector:
+        entity:
+          filter:
+            domain: [switch, input_boolean]
+
+    solar_sensor:
+      name: Solar power (optional)
+      description: >
+        Current solar power in W or kW. Without a sensor, the solar minimum and
+        passing solar power through are not available.
+      default: ""
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: power
+
+    grid_sensor:
+      name: Smart meter (optional)
+      description: >
+        Total grid power in W or kW, the sum if there are three phases.
+        Only needed for the automatic mode. Leave empty without a smart meter.
+      default: ""
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: power
+
+    grid_inverted:
+      name: Smart meter has inverted sign
+      description: >
+        Turn on if the meter shows grid import as negative and feed-in as
+        positive.
+      default: false
+      selector:
+        boolean:
+
+
+# A new input in the user interface cancels the current run
+mode: restart
+max_exceeded: silent
+
+
+triggers:
+
+  - trigger: time_pattern
+    seconds: "/10"
+    id: takt
+
+  - trigger: state
+    id: eingabe
+    to: ~
+    entity_id:
+      - input_select.bfc_mode
+      - input_select.bfc_type_1
+      - input_select.bfc_type_2
+      - input_select.bfc_type_3
+      - input_select.bfc_type_4
+      - input_datetime.bfc_start_1
+      - input_datetime.bfc_start_2
+      - input_datetime.bfc_start_3
+      - input_datetime.bfc_start_4
+      - input_datetime.bfc_pv_from
+      - input_datetime.bfc_pv_until
+      - input_number.bfc_device_min
+      - input_number.bfc_device_max
+      - input_number.bfc_device_step
+      - input_number.bfc_fixed
+      - input_number.bfc_power_1
+      - input_number.bfc_power_2
+      - input_number.bfc_power_3
+      - input_number.bfc_power_4
+      - input_number.bfc_target
+      - input_number.bfc_min
+      - input_number.bfc_max
+      - input_number.bfc_target_1
+      - input_number.bfc_min_1
+      - input_number.bfc_max_1
+      - input_number.bfc_target_2
+      - input_number.bfc_min_2
+      - input_number.bfc_max_2
+      - input_number.bfc_target_3
+      - input_number.bfc_min_3
+      - input_number.bfc_max_3
+      - input_number.bfc_target_4
+      - input_number.bfc_min_4
+      - input_number.bfc_max_4
+      - input_number.bfc_battery_min
+      - input_number.bfc_battery_release
+      - input_number.bfc_passthrough_min
+      - input_number.bfc_pv_min
+      - input_number.bfc_pv_off
+      - input_boolean.bfc_passthrough
+
+
+# The timer does not interrupt a run that is still measuring
+conditions:
+
+  - condition: template
+    value_template: >
+      {{ trigger.id | default('') == 'eingabe'
+         or this.attributes.current | default(0) == 0 }}
+
+
+actions:
+
+  # ==================================================
+  # 1) DETERMINE THE MODE
+  # ==================================================
+
+  - variables:
+
+      nummer: !input output_number
+      akku: !input battery_sensor
+      schalter: !input output_switch
+      pv: !input solar_sensor
+      netz: !input grid_sensor
+      umgekehrt: !input grid_inverted
+
+      von_hand: "{{ trigger.id | default('') == 'eingabe' }}"
+      modus: "{{ states('input_select.bfc_mode') }}"
+
+      # Section with the latest start before now. If there is none yet
+      # today, yesterday's last one continues.
+      abschnitt: >
+        {% set jetzt = now().hour * 3600 + now().minute * 60 + now().second %}
+        {% set ns = namespace(nr=0, best=-1, letzter=1, max=-1) %}
+        {% for i in range(1, 5) %}
+          {% set t = state_attr('input_datetime.bfc_start_' ~ i, 'timestamp') | int(0) %}
+          {% if t <= jetzt and t > ns.best %}
+            {% set ns.nr = i %}{% set ns.best = t %}
+          {% endif %}
+          {% if t > ns.max %}
+            {% set ns.letzter = i %}{% set ns.max = t %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.nr if ns.nr > 0 else ns.letzter }}
+
+      art: >
+        {{ states('input_select.bfc_type_' ~ abschnitt)
+           if modus == 'Schedule' else modus }}
+
+      fest_watt: >
+        {{ states('input_number.bfc_power_' ~ abschnitt
+                  if modus == 'Schedule' else 'input_number.bfc_fixed')
+           | float(0) }}
+
+      # Automatic mode in the schedule uses the values of its section
+      zusatz: "{{ '_' ~ abschnitt if modus == 'Schedule' else '' }}"
+
+      titel: "{{ 'Schedule ' ~ abschnitt ~ ', ' ~ art if modus == 'Schedule' else art }}"
+
+      bereit: >
+        {{ states(schalter) in ['on', 'off'] if schalter else is_number(states(nummer)) }}
+
+
+  # ==================================================
+  # 2) PAUSED OR BATTERY SYSTEM NOT REACHABLE
+  # ==================================================
+
+  - if:
+      - condition: template
+        value_template: >
+          {{ art not in ['Off', 'Fixed value', 'Automatic'] or not bereit }}
+    then:
+      - variables:
+          grund: >
+            {{ 'Battery system not reachable, waiting'
+               if art in ['Off', 'Fixed value', 'Automatic']
+               else 'Paused: automation does not interfere' }}
+      - if:
+          - condition: template
+            value_template: "{{ not is_state('input_text.bfc_status', grund) }}"
+        then:
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.bfc_status
+            data:
+              value: "{{ grund }}"
+      - stop: "Nothing to do"
+
+
+  # ==================================================
+  # 3) BATTERY LOCK WITH HYSTERESIS
+  # Without a state of charge the last state is kept.
+  # ==================================================
+
+  - variables:
+      soc: "{{ states(akku) | float(-1) }}"
+      soc_min: "{{ states('input_number.bfc_battery_min') | float(15) }}"
+      soc_frei: >
+        {{ [100, soc_min + states('input_number.bfc_battery_release') | float(5)] | min }}
+      war_gesperrt: "{{ is_state('input_boolean.bfc_battery_locked', 'on') }}"
+      gesperrt: >
+        {% if soc < 0 %}{{ war_gesperrt }}
+        {% elif soc <= soc_min %}{{ true }}
+        {% elif soc >= soc_frei %}{{ false }}
+        {% else %}{{ war_gesperrt }}{% endif %}
+
+  - if:
+      - condition: template
+        value_template: "{{ gesperrt != war_gesperrt }}"
+    then:
+      - action: "input_boolean.turn_{{ 'on' if gesperrt else 'off' }}"
+        target:
+          entity_id: input_boolean.bfc_battery_locked
+
+
+  # ==================================================
+  # 4) SOLAR MINIMUM
+  # Switches only after the solar power has been above or below the
+  # threshold for the whole delay. Without a value the state is kept.
+  # ==================================================
+
+  - variables:
+      pv_da: "{{ is_number(states(pv)) if pv else false }}"
+      pv_watt: >
+        {{ states(pv) | float * (1000 if state_attr(pv, 'unit_of_measurement') == 'kW' else 1)
+           if pv_da else 0 }}
+      pv_min: "{{ states('input_number.bfc_pv_min') | float(0) if pv else 0 }}"
+      pv_aus: "{{ [pv_min, states('input_number.bfc_pv_off') | float(0)] | min }}"
+      pv_war: "{{ is_state('input_boolean.bfc_pv_ok', 'on') }}"
+      pv_seit: "{{ states('input_number.bfc_pv_since') | float(0) }}"
+      pv_kippt: "{{ pv_da and (pv_watt < pv_aus if pv_war else pv_watt >= pv_min) }}"
+      pv_sofort: >
+        {{ von_hand and trigger.entity_id | default('') in
+           ['input_number.bfc_pv_min', 'input_number.bfc_pv_off'] }}
+      pv_neu: >
+        {% if pv_sofort and pv_da %}{{ pv_watt >= pv_min }}
+        {% elif pv_kippt and pv_seit > 0
+                and as_timestamp(now()) - pv_seit
+                    >= states('input_number.bfc_pv_delay') | float(1) * 60 - 2 %}{{ not pv_war }}
+        {% else %}{{ pv_war }}{% endif %}
+      pv_seit_neu: >
+        {{ 0 if pv_neu != pv_war or not pv_kippt
+           else pv_seit if pv_seit > 0 else as_timestamp(now()) | int }}
+
+      pv_fenster: >
+        {% set j = now().hour * 3600 + now().minute * 60 + now().second %}
+        {% set a = state_attr('input_datetime.bfc_pv_from', 'timestamp') | int(0) %}
+        {% set b = state_attr('input_datetime.bfc_pv_until', 'timestamp') | int(0) %}
+        {{ a == b or (a <= j and j < b if a < b else j >= a or j < b) }}
+      pv_sperre: "{{ pv_min > 0 and pv_fenster and not pv_neu }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ pv_neu != pv_war }}"
+    then:
+      - action: "input_boolean.turn_{{ 'on' if pv_neu else 'off' }}"
+        target:
+          entity_id: input_boolean.bfc_pv_ok
+  - if:
+      - condition: template
+        value_template: "{{ pv_seit_neu != pv_seit }}"
+    then:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.bfc_pv_since
+        data:
+          value: "{{ pv_seit_neu }}"
+
+
+  # ==================================================
+  # 5) CURRENT VALUES, LIMITS AND DELAY
+  # ==================================================
+
+  - variables:
+      # Without a switch, off means the smallest output power, i.e. 0 W
+      aus_wert: "{{ [0, state_attr(nummer, 'min') | float(0)] | max }}"
+      ein: >
+        {{ is_state(schalter, 'on') if schalter else states(nummer) | float(0) > aus_wert }}
+      ist: "{{ states(nummer) | float(0) if ein else 0 }}"
+
+      # Limits of the device entity take precedence over your own values
+      raster: "{{ [1, states('input_number.bfc_device_step') | float(10)] | max }}"
+      geraet_min: >
+        {{ [1, states('input_number.bfc_device_min') | float(50),
+            state_attr(nummer, 'min') | float(0)] | max }}
+      geraet_max: >
+        {{ [geraet_min, [states('input_number.bfc_device_max') | float(800),
+            state_attr(nummer, 'max') | float(800)] | min] | max }}
+      grenze_max: >
+        {{ [geraet_min, [geraet_max, states('input_number.bfc_max' ~ zusatz) | float(800)] | min] | max }}
+      # Minimum 0 W: automatic mode may switch off completely
+      grenze_min: >
+        {% set m = states('input_number.bfc_min' ~ zusatz) | float(0) %}
+        {{ 0 if m <= 0 else [grenze_max, [geraet_min, m] | max] | min }}
+
+      # Enough solar power to pass through? If output is already on,
+      # the threshold is 50 W lower.
+      pv_reicht: >
+        {{ pv_da and is_state('input_boolean.bfc_passthrough', 'on')
+           and pv_watt >= ([geraet_min,
+               states('input_number.bfc_passthrough_min') | float(150)
+               - (50 if ein else 0)] | max) }}
+
+      seit_befehl: >
+        {{ (as_timestamp(now())
+            - state_attr('input_datetime.bfc_last_command', 'timestamp') | float(0)) | abs }}
+      abstand: "{{ states('input_number.bfc_interval') | float(60) - 2 }}"
+
+      # Without a smart meter the minimum applies in automatic mode
+      netz_faktor: >
+        {{ (-1 if umgekehrt else 1)
+           * (1000 if netz and state_attr(netz, 'unit_of_measurement') == 'kW' else 1) }}
+      netz_ok: "{{ is_number(states(netz)) if netz else false }}"
+      netz_lange_weg: >
+        {{ not netz_ok and (not netz or states[netz] is none
+           or (now() - states[netz].last_changed).total_seconds() > 300) }}
+
+
+  # ==================================================
+  # 6) AUTOMATIC: AVERAGE THE GRID IMPORT (one value every 5 s)
+  # Only if a change is allowed again.
+  # ==================================================
+
+  - variables:
+      werte: []
+  - if:
+      - condition: template
+        value_template: >
+          {{ art == 'Automatic' and netz_ok and not pv_sperre
+             and not (gesperrt and not pv_reicht)
+             and (von_hand or seit_befehl >= abstand) }}
+    then:
+      - repeat:
+          count: "{{ (states('input_number.bfc_average') | float(10) / 5) | int + 1 }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ repeat.index > 1 }}"
+              then:
+                - delay:
+                    seconds: 5
+            - variables:
+                werte: >
+                  {{ werte + ([states(netz) | float * netz_faktor] if is_number(states(netz)) else []) }}
+
+
+  # ==================================================
+  # 7) CALCULATE THE SETPOINT (0 = feed-in off)
+  # ==================================================
+
+  - variables:
+
+      wunsch: >
+        {% if art == 'Off' %}
+          0
+        {% elif art == 'Fixed value' %}
+          {{ 0 if fest_watt <= 0 else
+             [geraet_min, [geraet_max, (fest_watt / raster) | round(0) * raster] | min] | max }}
+        {% elif netz_lange_weg %}
+          {{ grenze_min }}
+        {% elif werte | length == 0 %}
+          {{ [grenze_min, [grenze_max, ist] | min] | max }}
+        {% else %}
+          {% set abw = (werte | sum) / (werte | length)
+                       - states('input_number.bfc_target' ~ zusatz) | float(30) %}
+          {% set hoch = states('input_number.bfc_step') | float(200) %}
+          {% if abw | abs <= states('input_number.bfc_tolerance') | float(20) %}
+            {% set neu = ist %}
+          {% else %}
+            {% set neu = ((ist + ([hoch, abw] | min)) / raster) | round(0) * raster %}
+          {% endif %}
+          {% set neu = [grenze_max, neu] | min %}
+          {% if neu >= geraet_min or grenze_min > 0 %}
+            {{ [grenze_min, neu] | max }}
+          {% else %}
+            {{ geraet_min if neu * 2 >= geraet_min else 0 }}
+          {% endif %}
+        {% endif %}
+
+      # While the battery is locked, deliver at most what the sun supplies
+      soll: >
+        {% if pv_sperre %}
+          0
+        {% elif not gesperrt or wunsch == 0 %}
+          {{ wunsch | int }}
+        {% elif pv_reicht %}
+          {{ [geraet_min, [wunsch, (pv_watt / raster) | round(0, 'floor') * raster] | min] | max | int }}
+        {% else %}
+          0
+        {% endif %}
+
+      noetig: >
+        {{ ein if soll == 0
+           else (not ein or (is_number(states(nummer)) and soll != states(nummer) | float)) }}
+
+      # Minimum intervals in seconds, protects battery and cloud
+      warten: >
+        {% if von_hand %}
+          {{ [40, abstand] | min if soll > ist else 0 }}
+        {% elif soll == states('input_number.bfc_last_setpoint') | int(-1) %}
+          {{ [600, [60, abstand * 5] | max] | min }}
+        {% elif gesperrt and (soll == 0) == ein %}
+          {{ [300, abstand] | max }}
+        {% elif art == 'Automatic' or gesperrt %}
+          {{ abstand }}
+        {% else %}
+          {{ [40, abstand] | min }}
+        {% endif %}
+
+      senden: "{{ noetig and seit_befehl >= warten }}"
+
+
+  # ==================================================
+  # 8) SHOW THE STATUS
+  # ==================================================
+
+  - variables:
+      status: >
+        {% if pv_sperre and wunsch > 0 %}
+          {{ titel }}: off, waiting for {{ pv_min | int }} W of sun
+        {%- elif gesperrt and soll == 0 and wunsch > 0 %}
+          {{ titel }}: off, battery{{ ' ' ~ soc | int ~ ' %' if soc >= 0 }} below lower limit
+        {%- elif soll == 0 %}
+          {{ titel }}{{ ': 0 W' if art != 'Off' }}
+          {%- if art == 'Automatic' and not netz_ok %}, {{ 'smart meter missing' if netz else 'no smart meter' }}{% endif %}
+        {%- else %}
+          {{ titel }}: {{ (soll if senden or not noetig else ist) | int }} W
+          {%- if noetig and not senden %}, then {{ soll }} W{% endif %}
+          {%- if gesperrt %}, solar only{% endif %}
+          {%- if art == 'Automatic' and not netz_ok %}, {{ 'smart meter missing' if netz else 'no smart meter' }}{% endif %}
+        {%- endif %}
+
+  - if:
+      - condition: template
+        value_template: "{{ not is_state('input_text.bfc_status', status | trim) }}"
+    then:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.bfc_status
+        data:
+          value: "{{ status | trim }}"
+
+
+  # ==================================================
+  # 9) SEND THE COMMAND
+  # ==================================================
+
+  - condition: template
+    value_template: "{{ senden }}"
+
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.bfc_last_command
+    data:
+      timestamp: "{{ as_timestamp(now()) | int }}"
+
+  - if:
+      - condition: template
+        value_template: "{{ soll == 0 and schalter != '' }}"
+    then:
+      - action: "{{ schalter.split('.')[0] }}.turn_off"
+        continue_on_error: true
+        target:
+          entity_id: "{{ schalter }}"
+    else:
+      - if:
+          - condition: template
+            value_template: "{{ schalter != '' and not ein }}"
+        then:
+          - action: "{{ schalter.split('.')[0] }}.turn_on"
+            continue_on_error: true
+            target:
+              entity_id: "{{ schalter }}"
+          - delay:
+              seconds: 5
+      - variables:
+          ziel_watt: "{{ soll if soll > 0 else aus_wert }}"
+      - if:
+          - condition: template
+            value_template: "{{ states(nummer) | float(-1) != ziel_watt }}"
+        then:
+          - action: "{{ nummer.split('.')[0] }}.set_value"
+            continue_on_error: true
+            target:
+              entity_id: "{{ nummer }}"
+            data:
+              value: "{{ ziel_watt }}"
+
+  # Remember only at the end: if the run is cancelled before,
+  # the command counts as not sent and is repeated soon.
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.bfc_last_setpoint
+    data:
+      value: "{{ soll }}"
+
+
+trace:
+  stored_traces: 25

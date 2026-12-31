@@ -1,0 +1,12 @@
+# Hier trägst du deine Entitäten ein, wenn du die Karte nicht über die Oberfläche hinzufügst.
+type: custom:battery-feed-in-card
+output: number.battery_output_limit     # Ausgangsleistung des Speichers
+battery: sensor.battery_state_of_charge # Ladestand
+solar: sensor.battery_solar_power       # Solarleistung, ohne Sensor weglassen
+grid: sensor.smartmeter_power           # Netzleistung, ohne Smartmeter weglassen
+# switch: switch.battery_output         # Schalter für die Abgabe, ohne Schalter weglassen
+# grid_inverted: true                   # nur wenn der Zähler Einspeisung positiv anzeigt
+# measurement: sensor.inverter_power    # optional: gemessene Einspeisung
+# language: en                          # de oder en, sonst wie Home Assistant
+# image: house                          # house, city, bungalow, drawn oder own
+# own_image: /local/balcony.jpg         # nur bei image: own
