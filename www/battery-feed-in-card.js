@@ -3,10 +3,10 @@
  * Gehört zum Paket "battery_feed_in.yaml"
  * Ablage: /config/www/battery-feed-in-card.js
  * Bilder: /config/www/battery-feed-in/*.webp
- * Ressource: /local/battery-feed-in-card.js?v=0.2.0 (JavaScript-Modul)
+ * Ressource: /local/battery-feed-in-card.js?v=0.2.1 (JavaScript-Modul)
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const P = "bfc_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -280,8 +280,8 @@ const INFO = {
     "From this time there is no check any more, the battery then feeds in even without sun.",
   ],
   battery: [
-    "Fällt der Akku auf die Untergrenze, wird er gesperrt und nicht weiter entladen. Erst wenn er etwas darüber ist, wird er wieder freigegeben.\n\nDer Strich auf dem Balken ist die Untergrenze und lässt sich verschieben.",
-    "When the battery drops to the lower limit, it is locked and not discharged further. It is released again only once it is somewhat above.\n\nThe line on the bar is the lower limit and can be moved.",
+    "Fällt der Akku auf die Untergrenze, wird er gesperrt und nicht weiter entladen. Erst wenn er etwas darüber ist, wird er wieder freigegeben.\n\nDer Strich auf dem Balken ist die Untergrenze und lässt sich verschieben.\n\nFarbe des Akkus im Bild: grün = frei, orange = gesperrt, rot = 10 % oder weniger.",
+    "When the battery drops to the lower limit, it is locked and not discharged further. It is released again only once it is somewhat above.\n\nThe line on the bar is the lower limit and can be moved.\n\nBattery colour in the image: green = released, orange = locked, red = 10 % or less.",
   ],
   battery_min: [
     "Bei diesem Ladestand wird der Akku gesperrt und nicht weiter entladen.",
@@ -1363,6 +1363,14 @@ class BatteryFeedInCard extends HTMLElement {
     return SZENEN[b] ? b : "drawn";
   }
 
+  // Rot: fast leer. Orange: gesperrt, lädt erst bis zur Freigabe. Grün: frei.
+  _akkuFarbe(akku, frei, gesperrt, leer) {
+    if (akku === null) return frei;
+    if (akku <= 10) return leer;
+    const zu = (this._st(`input_boolean.${P}battery_locked`) || {}).state === "on";
+    return zu || akku <= this._val(NUM("battery_min")) ? gesperrt : frei;
+  }
+
   _foto(wahl, el, trueb, akku) {
     const eigen = wahl === "own";
     const pfad = this._config.image_path || "/local/battery-feed-in/";
@@ -1392,7 +1400,7 @@ class BatteryFeedInCard extends HTMLElement {
       const t = clamp(0, 1, (akku || 0) / 100);
       const q = (u, v) => u.map((x, i) => (x + (v[i] - x) * t).toFixed(1)).join(",");
       this.$("g_akku").setAttribute("points", `${a} ${b} ${q(b, c)} ${q(a, d)}`);
-      this.$("g_akku").setAttribute("fill", akku !== null && akku <= this._val(NUM("battery_min")) ? "#ff7a5c" : "#3fe0b8");
+      this.$("g_akku").setAttribute("fill", this._akkuFarbe(akku, "#3fe0b8", "#ffb03a", "#ff6a4d"));
     }
   }
 
@@ -1427,7 +1435,7 @@ class BatteryFeedInCard extends HTMLElement {
     const peg = this.$("pegel");
     peg.setAttribute("height", ph);
     peg.setAttribute("y", 150 - ph);
-    peg.setAttribute("fill", akku !== null && akku <= this._val(NUM("battery_min")) ? "#e5735c" : "#4fc3a8");
+    peg.setAttribute("fill", this._akkuFarbe(akku, "#4fc3a8", "#f0a33a", "#e5735c"));
 
     const fl = (k, p, farbe, rw) => {
       const v = Math.abs(p || 0);

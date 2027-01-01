@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1 – 2027-01-01 (beta)
+
+- Card: the battery in the image is now orange while it is locked and only red at 10 %
+  or less
+- Package and blueprint are unchanged except for the version number.
+
+---
+
+- Karte: Der Akku im Bild ist jetzt orange, solange er gesperrt ist, und nur noch bei
+  10 % oder weniger rot
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 0.2.0 – 2027-01-01 (beta)
 
 - Card: small i symbol next to every item, a tap shows a short explanation
