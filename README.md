@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.2.1 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.2.2 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
@@ -103,7 +103,7 @@ other way round, turn on “Smart meter has inverted sign”.
 
 **6. Set up the dashboard card**
 1. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/battery-feed-in-card.js?v=0.2.1`, type: JavaScript module.
+   URL: `/local/battery-feed-in-card.js?v=0.2.2`, type: JavaScript module.
    If “Resources” is missing, turn on “Advanced mode” in your profile.
 2. Reload the browser or app.
 3. Dashboard > Edit > Add card > “Battery Feed-in Control”. Select the same entities

@@ -4,7 +4,7 @@ blueprint:
     Controls the feed-in of a battery system, independent of the manufacturer.
     All values come from the package "battery_feed_in.yaml" and are set in the
     user interface. Only select the device entities here.
-    Version 0.2.1
+    Version 0.2.2
   domain: automation
   source_url: https://github.com/tortengraeber/battery-feed-in-control/blob/main/en/blueprints/automation/battery_feed_in/battery_feed_in.yaml
   homeassistant:

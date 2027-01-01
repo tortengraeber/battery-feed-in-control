@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 – 2027-01-01 (beta)
+
+- Card: the status now has the same colour as the large number, the setpoint is grey
+- Package and blueprint are unchanged except for the version number.
+
+---
+
+- Karte: Der Status hat jetzt dieselbe Farbe wie die große Zahl, die Vorgabe ist grau
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 0.2.1 – 2027-01-01 (beta)
 
 - Card: the battery in the image is now orange while it is locked and only red at 10 %
