@@ -4,7 +4,7 @@ blueprint:
     Steuert die Einspeisung eines Batteriespeichers, unabhängig vom Hersteller.
     Alle Werte kommen aus dem Paket "battery_feed_in.yaml" und werden in der
     Oberfläche eingestellt. Hier nur die Geräte-Entitäten auswählen.
-    Version 0.1.0
+    Version 0.2.0
   domain: automation
   source_url: https://github.com/tortengraeber/battery-feed-in-control/blob/main/de/blueprints/automation/battery_feed_in/battery_feed_in.yaml
   homeassistant:

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.1.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.2.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
@@ -31,6 +31,7 @@ You set all values in the user interface, with a graphical dashboard card if you
 - Works without a smart meter, without a solar sensor and without an output switch
 - Minimum power, maximum power, step size and speed adjustable to the device
 - Card with energy flow, day timeline, wheel for all values, English and German
+- Short explanation of every item in the card behind an i symbol
 
 ## Does it work with my battery system?
 
@@ -102,7 +103,7 @@ other way round, turn on “Smart meter has inverted sign”.
 
 **6. Set up the dashboard card**
 1. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/battery-feed-in-card.js?v=0.1.0`, type: JavaScript module.
+   URL: `/local/battery-feed-in-card.js?v=0.2.0`, type: JavaScript module.
    If “Resources” is missing, turn on “Advanced mode” in your profile.
 2. Reload the browser or app.
 3. Dashboard > Edit > Add card > “Battery Feed-in Control”. Select the same entities

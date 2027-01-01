@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.1.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.2.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle
@@ -31,6 +31,7 @@ Werte stellst du in der Oberfläche ein, auf Wunsch mit einer grafischen Karte.
 - Läuft auch ohne Smartmeter, ohne Solarsensor und ohne Schalter für die Abgabe
 - Kleinste und größte Leistung, Schrittweite und Tempo passend zum Gerät einstellbar
 - Karte mit Energiefluss, Tagesleiste und Auswahlrad, auf Deutsch und Englisch
+- Kurze Erklärung zu jedem Punkt der Karte hinter einem i-Symbol
 
 ## Funktioniert das mit meinem Speicher?
 
@@ -102,7 +103,7 @@ umgekehrt, „Smartmeter zählt umgekehrt“ einschalten.
 
 **6. Dashboard-Karte einrichten**
 1. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource hinzufügen.
-   URL: `/local/battery-feed-in-card.js?v=0.1.0`, Typ: JavaScript-Modul.
+   URL: `/local/battery-feed-in-card.js?v=0.2.0`, Typ: JavaScript-Modul.
    Fehlt „Ressourcen“, im eigenen Profil den „Erweiterten Modus“ einschalten.
 2. Browser oder App neu laden.
 3. Dashboard > Bearbeiten > Karte hinzufügen > „Battery Feed-in Control“. Dieselben

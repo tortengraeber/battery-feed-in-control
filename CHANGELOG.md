@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 – 2027-01-01 (beta)
+
+- Card: small i symbol next to every item, a tap shows a short explanation
+- Package and blueprint are unchanged except for the version number.
+
+---
+
+- Karte: kleines i-Symbol neben jedem Punkt, ein Tipp darauf zeigt eine kurze Erklärung
+- Paket und Blueprint sind bis auf die Versionsnummer unverändert.
+
 ## 0.1.0 – 2026-12-31 (beta)
 
 First version, based on

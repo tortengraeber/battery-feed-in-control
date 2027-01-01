@@ -3,10 +3,10 @@
  * Gehört zum Paket "battery_feed_in.yaml"
  * Ablage: /config/www/battery-feed-in-card.js
  * Bilder: /config/www/battery-feed-in/*.webp
- * Ressource: /local/battery-feed-in-card.js?v=0.1.0 (JavaScript-Modul)
+ * Ressource: /local/battery-feed-in-card.js?v=0.2.0 (JavaScript-Modul)
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const P = "bfc_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -32,6 +32,8 @@ const EN = {
   "Netzbezug": "Grid import",
   "Ins Netz": "To grid",
   "Betriebsart": "Mode",
+  "Kurz erklärt": "At a glance",
+  "Schließen": "Close",
   "Pause": "Pause",
   "Aus": "Off",
   "Fest": "Fixed",
@@ -211,13 +213,120 @@ const himmel = (el) => {
   return HIMMEL[HIMMEL.length - 1][1];
 };
 
+// Kurze Erklärungen hinter den i-Symbolen: [deutsch, englisch]
+const INFO = {
+  mode: [
+    "Große Zahl: so viel wird gerade eingespeist. „Vorgabe“ ist der Wert, der zuletzt an den Speicher ging. „Haus“ ist Netzbezug plus Einspeisung.\n\nPause: Die Automation greift nicht ein.\nAus: Die Einspeisung ist ausgeschaltet.\nFest: Es gilt immer derselbe Wert.\nPlan: Vier Zeitabschnitte mit eigenen Werten.\nAuto: Regelt nach dem Smartmeter.\n\nPV-Mindestwert und Akkuschutz gelten bei Fest, Plan und Auto.",
+    "Large number: what is being fed in right now. “Setpoint” is the value last sent to the battery system. “House” is grid import plus feed-in.\n\nPause: The automation does not interfere.\nOff: Feed-in is switched off.\nFixed: Always the same value.\nPlan: Four time sections with their own values.\nAuto: Regulates based on the smart meter.\n\nSolar minimum and battery protection apply to Fixed, Plan and Auto.",
+  ],
+  start: [
+    "Ab dann gilt dieser Abschnitt, bis der nächste beginnt, auch über Mitternacht.",
+    "This section applies from then until the next one starts, also past midnight.",
+  ],
+  power: [
+    "So viel wird in diesem Abschnitt eingespeist, in den Grenzen, die unter „Speicher“ eingestellt sind.",
+    "This much is fed in during this section, within the limits set under “Battery system”.",
+  ],
+  target: [
+    "So viel Strom soll weiter aus dem Netz kommen. Die Automatik passt die Einspeisung darauf an. Ein kleiner Wert wie 30 W verhindert, dass Strom ins Netz verschenkt wird.",
+    "How much power should still come from the grid. Automatic mode adjusts the feed-in to this. A small value such as 30 W avoids giving power away to the grid.",
+  ],
+  min: [
+    "Weniger speist die Automatik nicht ein, auch wenn das Haus weniger braucht. Bei 0 W darf sie ganz abschalten.",
+    "Automatic mode never feeds in less, even if the house needs less. At 0 W it may switch off completely.",
+  ],
+  max: [
+    "Mehr speist die Automatik nicht ein, auch wenn das Haus mehr braucht.",
+    "Automatic mode never feeds in more, even if the house needs more.",
+  ],
+  tolerance: [
+    "So weit darf der Netzbezug vom Zielwert abweichen, ohne dass nachgeregelt wird. Kleiner ist genauer, größer ist ruhiger.",
+    "How far grid import may differ from the target before anything is adjusted. Smaller is more precise, larger is calmer.",
+  ],
+  step: [
+    "Um höchstens so viel steigt die Einspeisung auf einmal. Gesenkt wird immer sofort ganz.",
+    "The feed-in rises by at most this much at a time. Decreases are always applied in full at once.",
+  ],
+  interval: [
+    "So lange wartet die Automatik zwischen zwei Änderungen. Stell mehr ein, als dein Speicher zum Reagieren braucht, sonst pendelt der Wert. Üblich sind 10 bis 30 s bei lokalen Geräten und 60 bis 120 s über eine Cloud.",
+    "How long automatic mode waits between two changes. Set more than your battery system needs to react, otherwise the value swings. Typical are 10 to 30 s for local devices and 60 to 120 s via a cloud.",
+  ],
+  average: [
+    "Über diese Zeit wird der Netzbezug gemittelt, bevor die Automatik reagiert. So zählen kurze Spitzen weniger. 0 s nimmt nur einen Messwert.",
+    "Grid import is averaged over this time before automatic mode reacts, so short peaks count less. 0 s uses a single reading.",
+  ],
+  pv: [
+    "Eingespeist wird nur, wenn genug Sonne scheint. So lädt der Akku morgens zuerst. Die Prüfung gilt nur im eingestellten Zeitraum, danach speist der Akku auch ohne Sonne ein.\n\nLinker Strich: wieder aus. Rechter Strich: ein ab. Beide lassen sich verschieben.",
+    "Power is only fed in when there is enough sun, so the battery charges first in the morning. The check only applies in the configured period, after that the battery feeds in even without sun.\n\nLeft line: off below. Right line: on from. Both can be moved.",
+  ],
+  pv_min: [
+    "Ab dieser Solarleistung beginnt die Einspeisung. 0 W schaltet die Prüfung aus.",
+    "Feed-in starts from this solar power. 0 W turns the check off.",
+  ],
+  pv_off: [
+    "Sinkt die Solarleistung darunter, stoppt die Einspeisung. Der Abstand zu „Einspeisen erst ab“ verhindert ständiges Umschalten bei Wolken.",
+    "If solar power drops below this, feed-in stops. The gap to “Start feed-in at” avoids constant switching when it is cloudy.",
+  ],
+  pv_delay: [
+    "So lange muss die Solarleistung über oder unter der Grenze liegen, bevor umgeschaltet wird.",
+    "How long solar power must stay above or below the limit before switching.",
+  ],
+  pv_from: [
+    "Ab dieser Uhrzeit wird der PV-Mindestwert geprüft. Sind Beginn und Ende gleich, gilt er rund um die Uhr.",
+    "The solar minimum is checked from this time. If start and end are the same, it applies around the clock.",
+  ],
+  pv_until: [
+    "Ab dieser Uhrzeit wird nicht mehr geprüft, der Akku speist dann auch ohne Sonne ein.",
+    "From this time there is no check any more, the battery then feeds in even without sun.",
+  ],
+  battery: [
+    "Fällt der Akku auf die Untergrenze, wird er gesperrt und nicht weiter entladen. Erst wenn er etwas darüber ist, wird er wieder freigegeben.\n\nDer Strich auf dem Balken ist die Untergrenze und lässt sich verschieben.",
+    "When the battery drops to the lower limit, it is locked and not discharged further. It is released again only once it is somewhat above.\n\nThe line on the bar is the lower limit and can be moved.",
+  ],
+  battery_min: [
+    "Bei diesem Ladestand wird der Akku gesperrt und nicht weiter entladen.",
+    "At this level the battery is locked and not discharged further.",
+  ],
+  battery_release: [
+    "So viele Prozentpunkte über der Untergrenze wird der Akku wieder freigegeben. Beispiel: 15 % und + 5 % ergibt Freigabe bei 20 %.",
+    "The battery is released this many percentage points above the lower limit. Example: 15 % and + 5 % means release at 20 %.",
+  ],
+  passthrough: [
+    "Wirkt nur, solange der Akku gesperrt ist.\n\nAn: Es wird höchstens so viel eingespeist, wie die Sonne gerade liefert. Der Akku wird geschont, lädt aber langsamer.\nAus: Es wird nichts eingespeist, der ganze Sonnenstrom lädt den Akku.",
+    "Only has an effect while the battery is locked.\n\nOn: At most as much is fed in as the sun currently supplies. The battery is spared but charges more slowly.\nOff: Nothing is fed in, all solar power charges the battery.",
+  ],
+  passthrough_min: [
+    "Erst ab dieser Solarleistung wird bei gesperrtem Akku durchgeleitet. Aufgehört wird 50 W darunter, damit es bei Wolken nicht ständig umschaltet.",
+    "While the battery is locked, solar power is passed through only from this level. It stops 50 W lower, so that clouds do not cause constant switching.",
+  ],
+  device: [
+    "Was dein Speicher leisten kann. Die Karte bietet nur Werte in diesen Grenzen an, und die Steuerung hält sie immer ein.",
+    "What your battery system can do. The card only offers values within these limits, and the control always respects them.",
+  ],
+  device_min: [
+    "Die kleinste Leistung, die dein Speicher abgeben kann, abgesehen von 0 W. Steht im Datenblatt. Kleinere Werte werden angehoben oder auf 0 W gesetzt.",
+    "The smallest power your battery system can deliver, apart from 0 W. See the data sheet. Smaller values are raised or set to 0 W.",
+  ],
+  device_max: [
+    "Mehr wird nie eingespeist. Beachte die Grenze, die in deinem Land gilt.",
+    "More than this is never fed in. Observe the limit that applies in your country.",
+  ],
+  device_step: [
+    "Auf Vielfache davon werden alle Leistungen gerundet. 10 W passt meistens.",
+    "All power values are rounded to multiples of this. 10 W fits most devices.",
+  ],
+};
+const info = (key, label) => (INFO[key]
+  ? `<button type="button" class="ib" data-info="${key}" data-lbl="${label}" aria-label="Info: ${label}" aria-haspopup="dialog"><ha-icon icon="mdi:information-outline"></ha-icon></button>` : "");
+// input_number.bfc_target_2 -> target
+const infoZu = (entity, label) => info(entity.split(".")[1].slice(P.length).replace(/_\d$/, ""), label);
 const step = (entity, label, unit) => `
   <div class="row">
-    <span class="lbl">${label}</span>
+    <div class="lw"><span class="lbl">${label}</span>${infoZu(entity, label)}</div>
     <button type="button" class="zahl" data-num="${entity}" data-lbl="${label}" data-unit="${unit}" aria-haspopup="dialog"></button>
   </div>`;
 const zeit = (entity, label) => `
-  <div class="row"><span class="lbl">${label}</span>
+  <div class="row"><div class="lw"><span class="lbl">${label}</span>${infoZu(entity, label)}</div>
     <input class="time" type="time" data-time="${entity}" aria-label="${label}"></div>`;
 const mehr = (titel, inhalt) => `
   <details><summary>${titel}<ha-icon icon="mdi:chevron-down"></ha-icon></summary>${inhalt}</details>`;
@@ -273,6 +382,15 @@ button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulati
 .panel{margin-top:16px}
 .hinweis{margin:0;font-size:14px;line-height:1.45;color:var(--leise)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.lw{display:flex;align-items:center;min-width:0}
+.ib{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-7px 0;color:var(--leise);--mdc-icon-size:18px;opacity:.75}
+.ib:active{color:var(--akz);opacity:1}
+.kopf .ib{align-self:flex-start;margin:-4px -9px 0 0}
+.rkopf .ib{margin:-7px 0 -7px -8px}
+.rkopf .ib ha-icon{--mdc-icon-size:18px;color:inherit}
+.rad.info{text-align:left}
+.rad.info p{white-space:pre-line;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;color:var(--txt)}
+.rad.info .radf{grid-template-columns:1fr}
 .lbl{font-size:15px;line-height:1.3;min-width:0}
 .zahl{flex:none;height:42px;min-width:92px;padding:0 14px;border-radius:12px;background:var(--flaeche);font-size:16px;font-weight:500;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .zahl:active,.zahl.offen{color:var(--akz)}
@@ -859,7 +977,7 @@ class BatteryFeedInCard extends HTMLElement {
         </svg>
       </div>${szene(t)}<div class="innen">
         <div>
-          <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund"><div id="grund" aria-live="polite"></div><div class="soll" id="soll" hidden></div></div></div>
+          <div class="kopf"><div class="gross"><span id="watt">–</span><small>W</small></div><div class="grund"><div id="grund" aria-live="polite"></div><div class="soll" id="soll" hidden></div></div>${info("mode", t("Kurz erklärt"))}</div>
           <div class="werte">
             <div class="wert" id="wk_pv" style="--c:var(--sonne)"><b id="w_pv">–</b><span>${t("Sonne")}</span></div>
             <div class="wert" style="--c:var(--akku)"><b id="w_akku">–</b><span>${t("Akku")}</span></div>
@@ -908,23 +1026,23 @@ class BatteryFeedInCard extends HTMLElement {
 
         <div class="regeln">
           <div class="regel" id="pvregel" style="--c:var(--sonne)">
-            <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>${t("PV-Mindestwert")}</b><span id="r_pv"></span></div>
+            <div class="rkopf"><ha-icon icon="mdi:weather-sunny"></ha-icon><b>${t("PV-Mindestwert")}</b>${info("pv", t("PV-Mindestwert"))}<span id="r_pv"></span></div>
             <div class="balken" id="pvbalken"><div class="voll" id="b_pv"></div>
               <div class="griff" id="m_aus" role="slider" tabindex="0" aria-label="${t("Wieder aus unter")}"></div><div class="griff" id="m_ein" role="slider" tabindex="0" aria-label="${t("Einspeisen erst ab")}"></div></div>
             <div class="enden"><span id="t_aus"></span><span id="t_ein"></span></div>
             ${mehr(t("Anpassen"), step(NUM("pv_min"), t("Einspeisen erst ab"), "W") + step(NUM("pv_off"), t("Wieder aus unter"), "W") + step(NUM("pv_delay"), t("Wartezeit"), "min") + zeit(TIME("pv_from"), t("Gilt ab")) + zeit(TIME("pv_until"), t("Gilt bis")))}
           </div>
           <div class="regel" style="--c:var(--akku)">
-            <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>${t("Akkuschutz")}</b><span id="r_akku"></span></div>
+            <div class="rkopf"><ha-icon icon="mdi:battery-heart-variant"></ha-icon><b>${t("Akkuschutz")}</b>${info("battery", t("Akkuschutz"))}<span id="r_akku"></span></div>
             <div class="balken" id="akkubalken"><div class="voll" id="b_akku"></div><div class="griff" id="m_min" role="slider" tabindex="0" aria-label="${t("Akku-Untergrenze")}"></div></div>
             <div class="marken"><span id="t_min"></span></div>
             ${mehr(t("Anpassen"), step(NUM("battery_min"), t("Untergrenze"), "%") + step(NUM("battery_release"), t("Wieder freigeben nach +"), "%") +
               `<div id="durch">` +
-              `<div class="row"><span class="lbl" id="dl_l">${t("Unter der Grenze Sonnenstrom durchleiten")}</span><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
+              `<div class="row"><div class="lw"><span class="lbl" id="dl_l">${t("Unter der Grenze Sonnenstrom durchleiten")}</span>${info("passthrough", t("Unter der Grenze Sonnenstrom durchleiten"))}</div><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
               step(NUM("passthrough_min"), t("Durchleiten ab"), "W") + `</div>`)}
           </div>
           <div class="regel">
-            <div class="rkopf"><ha-icon icon="mdi:tune-variant"></ha-icon><b>${t("Speicher")}</b><span id="r_geraet"></span></div>
+            <div class="rkopf"><ha-icon icon="mdi:tune-variant"></ha-icon><b>${t("Speicher")}</b>${info("device", t("Speicher"))}<span id="r_geraet"></span></div>
             ${mehr(t("Anpassen"), step(NUM("device_min"), t("Kleinste Leistung"), "W") + step(NUM("device_max"), t("Größte Leistung"), "W") + step(NUM("device_step"), t("Schrittweite"), "W"))}
           </div>
         </div>
@@ -933,7 +1051,9 @@ class BatteryFeedInCard extends HTMLElement {
         <div class="radw"><i id="rad_u"></i><div class="rolle" id="rolle" tabindex="0" role="spinbutton" aria-labelledby="rad_t"></div></div>
         <div class="radf"><button type="button" data-rad="ab">${t("Abbrechen")}</button><button type="button" data-rad="ok">${t("Fertig")}</button></div></dialog>
       <dialog class="rad frage" id="frage" role="alertdialog" aria-labelledby="frage_t" aria-describedby="frage_x"><b id="frage_t"></b><p id="frage_x"></p>
-        <div class="radf"><button type="button" data-frage="nein">${t("Abbrechen")}</button><button type="button" data-frage="ja">${t("Bestätigen")}</button></div></dialog>`;
+        <div class="radf"><button type="button" data-frage="nein">${t("Abbrechen")}</button><button type="button" data-frage="ja">${t("Bestätigen")}</button></div></dialog>
+      <dialog class="rad frage info" id="info" aria-labelledby="info_t"><b id="info_t"></b><p id="info_x" tabindex="0"></p>
+        <div class="radf"><button type="button" data-zu>${t("Schließen")}</button></div></dialog>`;
 
     this.$ = (id) => r.getElementById(id);
     this.$$ = (q) => [...r.querySelectorAll(q)];
@@ -960,9 +1080,22 @@ class BatteryFeedInCard extends HTMLElement {
           : "Unter der Akku-Untergrenze lädt der Sonnenstrom nur den Akku."));
       }
       else if (d.num) this._radAuf(b);
+      else if (d.info) {
+        this.$("info_t").textContent = d.lbl;
+        this.$("info_x").textContent = INFO[d.info][this._spr === "de" ? 0 : 1];
+        this.$("info").showModal();
+        this.$("info_x").scrollTop = 0;
+      } else if ("zu" in d) this.$("info").close();
       else if (d.rad) this._radEnde(d.rad === "ok");
     }));
     this._radBau();
+    const inf = this.$("info");
+    inf.addEventListener("keydown", (ev) => ev.stopPropagation());
+    inf.addEventListener("click", (ev) => {
+      if (ev.target !== inf) return;
+      const k = inf.getBoundingClientRect();
+      if (ev.clientX < k.left || ev.clientX > k.right || ev.clientY < k.top || ev.clientY > k.bottom) inf.close();
+    });
     const q = this.$("frage");
     q.addEventListener("keydown", (ev) => ev.stopPropagation());
     q.addEventListener("close", () => this._neu && this._antwort(false));
