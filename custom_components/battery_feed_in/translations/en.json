@@ -1,0 +1,201 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect your battery system",
+        "description": "Select the entities of your battery system. Leave optional fields empty if you do not have them.",
+        "data": {
+          "name": "Name",
+          "output": "Output power",
+          "battery": "State of charge",
+          "switch": "Output switch (optional)",
+          "solar": "Solar power (optional)",
+          "grid": "Smart meter, total grid power (optional)",
+          "grid_inverted": "Smart meter shows feed-in as positive",
+          "measurement": "Measured feed-in (optional)"
+        },
+        "data_description": {
+          "output": "Number in W that sets how much the system feeds in.",
+          "switch": "On = the system delivers power. Without a switch, 0 W is sent to turn it off.",
+          "solar": "Needed for the solar minimum and for passing solar power through.",
+          "grid": "Only needed for the automatic mode. With three phases, select the sum.",
+          "grid_inverted": "Leave off if grid import is shown as positive, which is the usual case.",
+          "measurement": "Only for display, for example a smart plug at the inverter."
+        }
+      },
+      "device": {
+        "title": "Limits of your battery system",
+        "description": "See the data sheet. Observe the feed-in limit that applies in your country. You can change these values later in the card.",
+        "data": {
+          "device_min": "Minimum power",
+          "device_max": "Maximum power",
+          "device_step": "Step size"
+        },
+        "data_description": {
+          "device_min": "Smallest power the system can deliver, apart from 0 W.",
+          "device_max": "More than this is never fed in.",
+          "device_step": "Power values are rounded to multiples of this."
+        }
+      },
+      "reconfigure": {
+        "title": "Change entities",
+        "description": "All settings are kept.",
+        "data": {
+          "output": "Output power",
+          "battery": "State of charge",
+          "switch": "Output switch (optional)",
+          "solar": "Solar power (optional)",
+          "grid": "Smart meter, total grid power (optional)",
+          "grid_inverted": "Smart meter shows feed-in as positive",
+          "measurement": "Measured feed-in (optional)"
+        },
+        "data_description": {
+          "output": "Number in W that sets how much the system feeds in.",
+          "switch": "On = the system delivers power. Without a switch, 0 W is sent to turn it off.",
+          "solar": "Needed for the solar minimum and for passing solar power through.",
+          "grid": "Only needed for the automatic mode. With three phases, select the sum.",
+          "grid_inverted": "Leave off if grid import is shown as positive, which is the usual case.",
+          "measurement": "Only for display, for example a smart plug at the inverter."
+        }
+      }
+    },
+    "error": {
+      "needs_switch": "This output power cannot be set to 0 W. Select a switch to turn the output off.",
+      "needs_watt": "The output power must be in W.",
+      "min_above_max": "The minimum must not be above the maximum."
+    },
+    "abort": {
+      "already_configured": "This battery system is already set up.",
+      "reconfigure_successful": "The entities have been changed."
+    }
+  },
+  "entity": {
+    "button": {
+      "copy_automatic": {
+        "name": "Copy automatic values to all sections"
+      },
+      "reset": {
+        "name": "Reset to default values"
+      }
+    },
+    "number": {
+      "device_min": {
+        "name": "Battery system minimum power"
+      },
+      "device_max": {
+        "name": "Battery system maximum power"
+      },
+      "device_step": {
+        "name": "Battery system step size"
+      },
+      "fixed": {
+        "name": "Fixed value"
+      },
+      "section_power": {
+        "name": "Section {section} power"
+      },
+      "target": {
+        "name": "Target grid import"
+      },
+      "min": {
+        "name": "Minimum feed-in"
+      },
+      "max": {
+        "name": "Maximum feed-in"
+      },
+      "section_target": {
+        "name": "Section {section} target grid import"
+      },
+      "section_min": {
+        "name": "Section {section} minimum feed-in"
+      },
+      "section_max": {
+        "name": "Section {section} maximum feed-in"
+      },
+      "tolerance": {
+        "name": "Tolerance"
+      },
+      "step": {
+        "name": "Largest increase per step"
+      },
+      "interval": {
+        "name": "Time between changes"
+      },
+      "average": {
+        "name": "Average grid import over"
+      },
+      "battery_min": {
+        "name": "Battery lower limit"
+      },
+      "battery_release": {
+        "name": "Battery release after +"
+      },
+      "passthrough_min": {
+        "name": "Pass solar power through from"
+      },
+      "pv_min": {
+        "name": "Start feed-in at solar power"
+      },
+      "pv_off": {
+        "name": "Stop below solar power"
+      },
+      "pv_delay": {
+        "name": "Delay before switching"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "pause": "Pause",
+          "off": "Off",
+          "fixed": "Fixed value",
+          "schedule": "Schedule",
+          "automatic": "Automatic"
+        }
+      },
+      "section_type": {
+        "name": "Section {section} type",
+        "state": {
+          "fixed": "Fixed value",
+          "automatic": "Automatic",
+          "off": "Off"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "paused": "Paused",
+          "unavailable_source": "Battery system not reachable",
+          "off": "Off",
+          "waiting_for_sun": "Waiting for sun",
+          "battery_locked": "Battery below lower limit",
+          "idle": "No feed-in needed",
+          "solar_only": "Solar power only",
+          "feeding": "Feeding in"
+        }
+      },
+      "setpoint": {
+        "name": "Setpoint"
+      }
+    },
+    "switch": {
+      "passthrough": {
+        "name": "Pass solar power through below the limit"
+      }
+    },
+    "time": {
+      "section_start": {
+        "name": "Section {section} start"
+      },
+      "pv_from": {
+        "name": "Solar minimum active from"
+      },
+      "pv_until": {
+        "name": "Solar minimum active until"
+      }
+    }
+  }
+}

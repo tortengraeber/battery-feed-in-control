@@ -16,4 +16,6 @@ title: "[Device] "
 
 **Settings / Einstellungen** (minimum, maximum, step, time between changes)
 
+**Diagnostics / Diagnose** (integration page > three-dot menu > Download diagnostics):
+
 **What did you notice? / Was ist dir aufgefallen?**

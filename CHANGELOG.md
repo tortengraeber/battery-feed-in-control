@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 – 2027-01-01 (beta)
+
+- Now a real integration: installed via HACS, set up under Devices & services, no YAML
+- The card is loaded automatically and finds all entities by itself
+- The control rules are the same as in 0.2, checked against the old blueprint
+- Several battery systems possible, entities can be changed later, diagnostics available
+- After a restart, automatic mode first collects enough smart meter readings
+- Breaking: package and blueprint are gone, see “Moving from version 0.2” in the readme
+
+---
+
+- Jetzt eine echte Integration: Installation über HACS, Einrichtung unter Geräte &
+  Dienste, ohne YAML
+- Die Karte wird automatisch geladen und findet alle Entitäten selbst
+- Die Regeln der Steuerung sind dieselben wie in 0.2, geprüft gegen den alten Blueprint
+- Mehrere Speicher möglich, Entitäten später änderbar, Diagnose zum Herunterladen
+- Nach einem Neustart sammelt die Automatik erst genug Messwerte des Smartmeters
+- Achtung: Paket und Blueprint entfallen, siehe „Umstieg von Version 0.2“ in der Anleitung
+
 ## 0.2.2 – 2027-01-01 (beta)
 
 - Card: the status now has the same colour as the large number, the setpoint is grey

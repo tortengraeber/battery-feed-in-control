@@ -1,0 +1,12 @@
+{
+  "domain": "battery_feed_in",
+  "name": "Battery Feed-in Control",
+  "codeowners": ["@tortengraeber"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://github.com/tortengraeber/battery-feed-in-control",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/tortengraeber/battery-feed-in-control/issues",
+  "version": "0.3.0"
+}

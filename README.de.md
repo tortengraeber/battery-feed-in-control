@@ -2,11 +2,12 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.2.2 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.3.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle
-Werte stellst du in der Oberfläche ein, auf Wunsch mit einer grafischen Karte.
+Werte stellst du in der Oberfläche ein, auf Wunsch mit einer grafischen Karte. Die
+Integration wird über HACS installiert und ohne YAML eingerichtet.
 
 **[▶ Demo ausprobieren](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=de)**
 – bedienbar im Browser, mit erfundenen Messwerten.
@@ -73,51 +74,39 @@ actions:
 
 ## Installation
 
-**1. Backup erstellen**
-Einstellungen > System > Backups.
+Nötig sind Home Assistant 2025.12 oder neuer und für den bequemen Weg
+[HACS](https://hacs.xyz). Erstelle vorher ein Backup (Einstellungen > System > Backups).
 
-**2. Dateien kopieren**
-Oben über „Code“ > „Download ZIP“ laden und entpacken. Die Ordner `packages` und
-`blueprints` **aus dem Ordner `de`** und den Ordner `www` nach `/config` kopieren.
-Vorhandene Ordner zusammenführen, nicht ersetzen.
+**1. Installieren**
 
-**3. Pakete aktivieren**
-In der `configuration.yaml` muss stehen:
+Mit HACS:
+1. HACS öffnen, Drei-Punkte-Menü oben rechts > „Benutzerdefinierte Repositories“.
+2. `https://github.com/tortengraeber/battery-feed-in-control` eintragen, Typ
+   „Integration“, hinzufügen. Oder direkt:
+   [In HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=tortengraeber&repository=battery-feed-in-control&category=integration).
+3. „Battery Feed-in Control“ suchen und herunterladen.
+4. Home Assistant neu starten.
 
-```yaml
-homeassistant:
-  packages: !include_dir_named packages
-```
+Ohne HACS: oben über „Code“ > „Download ZIP“ laden, den Ordner
+`custom_components/battery_feed_in` nach `/config/custom_components/` kopieren und neu
+starten.
 
-Gibt es `homeassistant:` schon, nur die Zeile mit `packages` darunter einfügen.
+**2. Einrichten**
+Einstellungen > Geräte & Dienste > Integration hinzufügen > „Battery Feed-in Control“.
+Entitäten auswählen, optionale Felder bei Bedarf leer lassen. Im zweiten Schritt die
+kleinste und größte Leistung laut Datenblatt eintragen. Beachte die Einspeisegrenze in
+deinem Land, der Startwert ist 800 W. Die Steuerung steht danach auf „Pause“.
 
-**4. Prüfen und neu starten**
-Entwicklerwerkzeuge > YAML > Konfiguration prüfen. Danach Home Assistant vollständig
-neu starten. Die Startwerte werden einmalig gesetzt, die Betriebsart steht auf „Pause“.
+Das Smartmeter muss bei Netzbezug **positive** Werte zeigen. Ist es umgekehrt,
+„Smartmeter zeigt Einspeisung positiv“ einschalten.
 
-**5. Automation anlegen**
-Einstellungen > Automationen & Szenen > Blueprints > „Battery Feed-in Control“ >
-Automation erstellen. Entitäten auswählen, optionale Felder bei Bedarf leer lassen,
-speichern. Das Smartmeter muss bei Netzbezug **positive** Werte zeigen. Ist es
-umgekehrt, „Smartmeter zählt umgekehrt“ einschalten.
-
-**6. Dashboard-Karte einrichten**
-1. Einstellungen > Dashboards > Drei-Punkte-Menü > Ressourcen > Ressource hinzufügen.
-   URL: `/local/battery-feed-in-card.js?v=0.2.2`, Typ: JavaScript-Modul.
-   Fehlt „Ressourcen“, im eigenen Profil den „Erweiterten Modus“ einschalten.
-2. Browser oder App neu laden.
-3. Dashboard > Bearbeiten > Karte hinzufügen > „Battery Feed-in Control“. Dieselben
-   Entitäten wie in Schritt 5 auswählen.
-
-Fehlt die Karte in der Auswahl, die Karte „Manuell“ wählen und den Inhalt von
-`de/dashboard_card.yaml` einfügen. Am Computer gibt eine Ansicht vom Typ „Panel
+**3. Karte hinzufügen**
+Browser oder App neu laden. Dashboard > Bearbeiten > Karte hinzufügen > „Battery Feed-in
+Control“. Eine Ressource ist nicht nötig, die Karte findet alle Entitäten selbst. Zur
+Auswahl stehen nur noch Bild und Sprache. Am Computer gibt eine Ansicht vom Typ „Panel
 (einzelne Karte)“ der Karte die volle Breite.
 
-**7. Grenzen deines Geräts einstellen**
-In der Karte unter „Speicher“: kleinste und größte Leistung und Schrittweite laut
-Datenblatt. Beachte die Einspeisegrenze in deinem Land, der Startwert ist 800 W.
-
-**8. Testen**
+**4. Testen**
 1. Andere Automationen ausschalten, die den Speicher steuern.
 2. „Einspeisen erst ab“ auf 0 W stellen und die Betriebsart „Fester Wert“ mit 200 W
    wählen.
@@ -125,6 +114,25 @@ Datenblatt. Beachte die Einspeisegrenze in deinem Land, der Startwert ist 800 W.
    dauert.
 4. Unter „Feineinstellung“ den „Abstand zwischen Änderungen“ länger als diese Zeit
    einstellen. Danach Zeitplan oder Automatik wählen.
+
+**Mehrere Speicher:** Die Integration für jeden Speicher einmal hinzufügen und in der
+Karte den passenden Status auswählen. Regle nur einen davon mit der Automatik, sonst
+arbeiten sie am selben Smartmeter gegeneinander.
+
+**Entitäten später ändern:** Einstellungen > Geräte & Dienste > Battery Feed-in
+Control > Drei-Punkte-Menü > „Neu konfigurieren“. Alle Werte bleiben erhalten.
+
+### Umstieg von Version 0.2
+
+Bis 0.2 bestand das Projekt aus Paket, Blueprint und Karte zum Kopieren. Die Werte
+werden nicht übernommen, notiere sie vorher.
+
+1. Alte Automation löschen, damit nicht zwei Steuerungen laufen.
+2. Karte aus dem Dashboard und die Ressource `/local/battery-feed-in-card.js` löschen.
+3. Diese Dateien löschen: `/config/packages/battery_feed_in.yaml`,
+   `/config/blueprints/automation/battery_feed_in/`,
+   `/config/www/battery-feed-in-card.js` und `/config/www/battery-feed-in/`.
+4. Weiter mit Schritt 1 der Installation.
 
 ## Betriebsarten
 
@@ -174,46 +182,48 @@ diesem Fall auf „Fester Wert“ um.
 **Übliches Tempo:** 10 bis 30 s bei lokal angebundenen Geräten, 60 bis 120 s bei
 Steuerung über die Cloud des Herstellers. Pendelt der Wert, den Abstand erhöhen.
 
-Das Skript „Einspeisung: Automatik-Werte in alle Abschnitte kopieren“ überträgt die
-Werte der Betriebsart Automatik, „Einspeisung: Startwerte setzen“ setzt alles zurück.
+Jeder Wert ist eine eigene Entität und lässt sich auch in Automationen verwenden. Die
+Taste „Automatik-Werte in alle Abschnitte kopieren“ überträgt die Werte der Betriebsart
+Automatik, „Auf Startwerte zurücksetzen“ setzt alles außer den Grenzen des Speichers
+zurück und pausiert die Steuerung. Beide stehen auf der Geräteseite.
 
 ## Fehlersuche
 
 | Anzeige oder Problem | Ursache und Lösung |
 |---|---|
-| „Speicher nicht erreichbar, warte“ | Schalter oder Ausgangsleistung nicht verfügbar, Integration prüfen |
-| „wartet auf … W Sonne“ | PV-Mindestwert nicht erreicht |
-| „Akku … unter Untergrenze“ | Akku lädt erst bis zur Freigabe |
-| „ohne Smartmeter“ | Automatik gewählt, aber kein Smartmeter eingetragen |
-| „Smartmeter fehlt“ | keine Messwerte; Wert bleibt 5 Minuten stehen, dann gilt das Minimum |
-| Status bleibt leer | Automation aus Schritt 5 fehlt oder ist deaktiviert |
+| „Speicher ist nicht erreichbar“ | Schalter oder Ausgangsleistung nicht verfügbar, Integration prüfen |
+| „Wartet auf … W Sonne“ | PV-Mindestwert nicht erreicht |
+| „Akku lädt erst bis … %“ | Untergrenze erreicht, erst danach wird wieder eingespeist |
+| „Automatik braucht ein Smartmeter“ | Automatik gewählt, aber kein Smartmeter eingetragen |
+| „Smartmeter liefert keine Werte“ | keine Messwerte; Wert bleibt 5 Minuten stehen, dann gilt das Minimum |
+| Karte meldet „noch nicht eingerichtet“ | Schritt 2 fehlt, oder die Integration startet gerade |
 | Wert wird gesetzt, aber nichts passiert | Speicher ist nicht im manuellen Modus oder regelt selbst |
 | Wert pendelt | „Abstand zwischen Änderungen“ erhöhen, nach einer zweiten Steuerung suchen |
-| Automatik regelt in die falsche Richtung | „Smartmeter zählt umgekehrt“ im Blueprint und in der Karte umstellen |
+| Automatik regelt in die falsche Richtung | Entitäten neu konfigurieren und „Smartmeter zeigt Einspeisung positiv“ umstellen |
 | Schaltet nicht ab | ohne Schalter muss die Ausgangsleistung 0 W zulassen |
-| „Custom element doesn't exist“ | Ressource aus Schritt 6 prüfen, Cache leeren |
+| „Custom element doesn't exist“ | Browser-Cache leeren, prüfen, ob die Integration installiert ist |
+| Problem melden | Auf der Seite der Integration über das Drei-Punkte-Menü die Diagnose herunterladen und dem [Issue](../../issues/new/choose) beilegen |
 
 ## Aktualisieren und deinstallieren
 
-**Aktualisieren:** Alle Dateien ersetzen, in der Ressource die Version hinter `?v=`
-anpassen und Home Assistant neu starten. Eigene Werte bleiben erhalten.
+**Aktualisieren:** HACS zeigt neue Versionen an. Herunterladen und Home Assistant neu
+starten, eigene Werte bleiben erhalten.
 
-**Deinstallieren:** Automation, Karte und Ressource löschen, danach
-`/config/packages/battery_feed_in.yaml`, `/config/blueprints/automation/battery_feed_in/`,
-`/config/www/battery-feed-in-card.js` und `/config/www/battery-feed-in/`. Neu starten.
+**Deinstallieren:** Karte aus dem Dashboard löschen, den Eintrag unter Geräte & Dienste
+löschen, danach die Integration in HACS entfernen und neu starten. Der Speicher behält
+seine letzte Einstellung.
 
 Die Anker-Version kann parallel installiert sein, aber nur eine darf den Speicher
 steuern. Die andere auf „Pause“ stellen.
 
 ## Entwicklung
 
-Die Dateien in `en` entstehen aus `de` mit `python tools/englisch.py`. Die Tests laden
-alles mit simulierten Geräten in Home Assistant (Python 3.13):
+Die Regeln stehen in `custom_components/battery_feed_in/control.py`. Die Tests starten
+Home Assistant mit simulierten Geräten:
 
 ```bash
-pip install -r tests/requirements.txt
-python tests/validate.py
-python tests/validate.py en
+sh tests/install.sh
+pytest
 ```
 
 ## Hinweis

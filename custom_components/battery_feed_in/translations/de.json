@@ -1,0 +1,201 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Speicher verbinden",
+        "description": "Wähle die Entitäten deines Speichers aus. Optionale Felder lässt du leer, wenn du sie nicht hast.",
+        "data": {
+          "name": "Name",
+          "output": "Ausgangsleistung",
+          "battery": "Ladestand",
+          "switch": "Schalter für die Abgabe (optional)",
+          "solar": "Solarleistung (optional)",
+          "grid": "Smartmeter, gesamte Netzleistung (optional)",
+          "grid_inverted": "Smartmeter zeigt Einspeisung positiv",
+          "measurement": "Gemessene Einspeisung (optional)"
+        },
+        "data_description": {
+          "output": "Zahl in W, die bestimmt, wie viel der Speicher einspeist.",
+          "switch": "Ein = Speicher gibt Leistung ab. Ohne Schalter wird zum Ausschalten 0 W gesendet.",
+          "solar": "Nötig für den PV-Mindestwert und zum Durchleiten von Sonnenstrom.",
+          "grid": "Nur für die Automatik nötig. Bei drei Phasen die Summe auswählen.",
+          "grid_inverted": "Aus lassen, wenn Netzbezug positiv angezeigt wird. Das ist der Normalfall.",
+          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter."
+        }
+      },
+      "device": {
+        "title": "Grenzen deines Speichers",
+        "description": "Die Werte stehen im Datenblatt. Beachte die Einspeisegrenze in deinem Land. Du kannst sie später in der Karte ändern.",
+        "data": {
+          "device_min": "Kleinste Leistung",
+          "device_max": "Größte Leistung",
+          "device_step": "Schrittweite"
+        },
+        "data_description": {
+          "device_min": "Kleinste Leistung, die der Speicher abgeben kann, abgesehen von 0 W.",
+          "device_max": "Mehr wird nie eingespeist.",
+          "device_step": "Auf Vielfache davon werden Leistungen gerundet."
+        }
+      },
+      "reconfigure": {
+        "title": "Entitäten ändern",
+        "description": "Alle Einstellungen bleiben erhalten.",
+        "data": {
+          "output": "Ausgangsleistung",
+          "battery": "Ladestand",
+          "switch": "Schalter für die Abgabe (optional)",
+          "solar": "Solarleistung (optional)",
+          "grid": "Smartmeter, gesamte Netzleistung (optional)",
+          "grid_inverted": "Smartmeter zeigt Einspeisung positiv",
+          "measurement": "Gemessene Einspeisung (optional)"
+        },
+        "data_description": {
+          "output": "Zahl in W, die bestimmt, wie viel der Speicher einspeist.",
+          "switch": "Ein = Speicher gibt Leistung ab. Ohne Schalter wird zum Ausschalten 0 W gesendet.",
+          "solar": "Nötig für den PV-Mindestwert und zum Durchleiten von Sonnenstrom.",
+          "grid": "Nur für die Automatik nötig. Bei drei Phasen die Summe auswählen.",
+          "grid_inverted": "Aus lassen, wenn Netzbezug positiv angezeigt wird. Das ist der Normalfall.",
+          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter."
+        }
+      }
+    },
+    "error": {
+      "needs_switch": "Diese Ausgangsleistung lässt sich nicht auf 0 W stellen. Wähle einen Schalter zum Ausschalten.",
+      "needs_watt": "Die Ausgangsleistung muss in W angegeben sein.",
+      "min_above_max": "Die kleinste Leistung darf nicht über der größten liegen."
+    },
+    "abort": {
+      "already_configured": "Dieser Speicher ist schon eingerichtet.",
+      "reconfigure_successful": "Die Entitäten wurden geändert."
+    }
+  },
+  "entity": {
+    "button": {
+      "copy_automatic": {
+        "name": "Automatik-Werte in alle Abschnitte kopieren"
+      },
+      "reset": {
+        "name": "Auf Startwerte zurücksetzen"
+      }
+    },
+    "number": {
+      "device_min": {
+        "name": "Speicher kleinste Leistung"
+      },
+      "device_max": {
+        "name": "Speicher größte Leistung"
+      },
+      "device_step": {
+        "name": "Speicher Schrittweite"
+      },
+      "fixed": {
+        "name": "Fester Wert"
+      },
+      "section_power": {
+        "name": "Abschnitt {section} Leistung"
+      },
+      "target": {
+        "name": "Zielwert Netzbezug"
+      },
+      "min": {
+        "name": "Mindestens einspeisen"
+      },
+      "max": {
+        "name": "Höchstens einspeisen"
+      },
+      "section_target": {
+        "name": "Abschnitt {section} Zielwert Netzbezug"
+      },
+      "section_min": {
+        "name": "Abschnitt {section} mindestens einspeisen"
+      },
+      "section_max": {
+        "name": "Abschnitt {section} höchstens einspeisen"
+      },
+      "tolerance": {
+        "name": "Toleranz"
+      },
+      "step": {
+        "name": "Größte Erhöhung pro Schritt"
+      },
+      "interval": {
+        "name": "Abstand zwischen Änderungen"
+      },
+      "average": {
+        "name": "Netzbezug mitteln über"
+      },
+      "battery_min": {
+        "name": "Akku-Untergrenze"
+      },
+      "battery_release": {
+        "name": "Akku wieder freigeben nach +"
+      },
+      "passthrough_min": {
+        "name": "Sonnenstrom durchleiten ab"
+      },
+      "pv_min": {
+        "name": "Einspeisen erst ab PV-Leistung"
+      },
+      "pv_off": {
+        "name": "Wieder aus unter PV-Leistung"
+      },
+      "pv_delay": {
+        "name": "Wartezeit vor dem Umschalten"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Betriebsart",
+        "state": {
+          "pause": "Pause",
+          "off": "Aus",
+          "fixed": "Fester Wert",
+          "schedule": "Zeitplan",
+          "automatic": "Automatik"
+        }
+      },
+      "section_type": {
+        "name": "Abschnitt {section} Art",
+        "state": {
+          "fixed": "Fester Wert",
+          "automatic": "Automatik",
+          "off": "Aus"
+        }
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "paused": "Pause",
+          "unavailable_source": "Speicher nicht erreichbar",
+          "off": "Aus",
+          "waiting_for_sun": "Wartet auf Sonne",
+          "battery_locked": "Akku unter Untergrenze",
+          "idle": "Keine Einspeisung nötig",
+          "solar_only": "Nur Sonnenstrom",
+          "feeding": "Speist ein"
+        }
+      },
+      "setpoint": {
+        "name": "Vorgabe"
+      }
+    },
+    "switch": {
+      "passthrough": {
+        "name": "Unter der Grenze Sonnenstrom durchleiten"
+      }
+    },
+    "time": {
+      "section_start": {
+        "name": "Abschnitt {section} Beginn"
+      },
+      "pv_from": {
+        "name": "PV-Mindestwert gilt ab"
+      },
+      "pv_until": {
+        "name": "PV-Mindestwert gilt bis"
+      }
+    }
+  }
+}

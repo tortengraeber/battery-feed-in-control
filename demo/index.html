@@ -36,23 +36,23 @@ ha-card{background:var(--card-background-color);border-radius:12px;border:1px so
 customElements.define('ha-icon',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML=`<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}</style><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${I[this.getAttribute('icon').slice(4)]}"/></svg>`}});
 customElements.define('ha-card',class extends HTMLElement{});}
 </script>
-<!-- Karte und Bilder kommen aus ../www und sind damit immer auf dem Stand des Repositorys -->
-<script src="../www/battery-feed-in-card.js"></script>
+<!-- Karte und Bilder kommen aus der Integration und sind damit immer auf dem Stand des Repositorys -->
+<script src="../custom_components/battery_feed_in/frontend/battery-feed-in-card.js"></script>
 <script>
-{const $=i=>document.getElementById(i),k=$('karte'),S={},E='bfc_';
+{const $=i=>document.getElementById(i),k=$('karte'),S={},E='demo_',ids={};
 // ha-card sitzt im Shadow-DOM: Rahmen wie in Home Assistant
 const put=(id,state,a={})=>S[id]={entity_id:id,state:String(state),attributes:{...(S[id]||{}).attributes,...a}};
-const N=(n,v,min,max,step)=>put('input_number.'+E+n,v,{min,max,step});
+const W=(d,n,v,a)=>{ids[n]=d+'.'+E+n;put(ids[n],v,a)},N=(n,v,min,max,step)=>W('number',n,v,{min,max,step});
 N('device_min',50,0,1000,5);N('device_max',800,100,5000,50);N('device_step',10,1,100,1);
 N('fixed',200,0,5000,1);[200,150,250,100].forEach((v,i)=>N('power_'+(i+1),v,0,5000,1));
 N('target',30,0,500,10);[1,2,3,4].forEach(i=>{N('target_'+i,[30,30,50,0][i-1],0,500,10);N('min_'+i,0,0,5000,1);N('max_'+i,[400,800,600,300][i-1],0,5000,1)});N('min',0,0,5000,1);N('max',800,0,5000,1);N('tolerance',20,0,200,5);N('step',200,10,5000,10);N('interval',60,10,600,10);N('average',10,0,30,5);
 N('battery_min',15,0,95,1);N('battery_release',5,1,50,1);N('passthrough_min',150,0,5000,10);N('pv_min',150,0,5000,10);N('pv_off',50,0,5000,10);N('pv_delay',1,0,30,1);
-['06:00','09:00','17:00','22:00'].forEach((t,i)=>put('input_datetime.'+E+'start_'+(i+1),t+':00'));
-['Fester Wert','Automatik','Fester Wert','Fester Wert'].forEach((t,i)=>put('input_select.'+E+'type_'+(i+1),t));
-put('input_datetime.'+E+'pv_from','08:00:00');put('input_datetime.'+E+'pv_until','19:00:00');
-put('input_select.'+E+'mode','Zeitplan');put('input_boolean.'+E+'passthrough','on');put('input_boolean.'+E+'battery_locked','off');put('input_boolean.'+E+'pv_ok','off');
-const n=x=>+S['input_number.'+E+x].state,s=(d,x)=>S[d+'.'+E+x].state,M=t=>{const p=t.split(':');return p[0]*60+ +p[1]},C=(a,b,x)=>Math.max(a,Math.min(b,x));
-let ist=0;
+['06:00','09:00','17:00','22:00'].forEach((t,i)=>W('time','start_'+(i+1),t+':00'));
+['fixed','automatic','fixed','fixed'].forEach((t,i)=>W('select','type_'+(i+1),t,{options:['fixed','automatic','off']}));
+W('time','pv_from','08:00:00');W('time','pv_until','19:00:00');
+W('select','mode','schedule',{options:['pause','off','fixed','schedule','automatic']});W('switch','passthrough','on');
+const s=x=>S[ids[x]].state,n=x=>+s(x),M=t=>{const p=t.split(':');return p[0]*60+ +p[1]},C=(a,b,x)=>Math.max(a,Math.min(b,x));
+let ist=0,sp=false,fr=false;
 const c=document.createElement('style');c.textContent='ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}';
 let spr=new URLSearchParams(location.search).get('lang')||(/^de/i.test(navigator.language)?'de':'en');if(spr!=='de')spr='en';
 function sprache(x){
@@ -62,32 +62,31 @@ function sprache(x){
  $('projekt').href='https://github.com/tortengraeber/battery-feed-in-control'+(x==='de'?'/blob/main/README.de.md':'');
 }
 function calc(pvEingabe){
- const u=+$('s_uhr').value,pv=+$('s_pv').value,last=+$('s_last').value,soc=+$('s_soc').value,mo=s('input_select','mode'),so=!!$('s_so').value,sm=!!$('s_sm').value;
+ const u=+$('s_uhr').value,pv=+$('s_pv').value,last=+$('s_last').value,soc=+$('s_soc').value,mo=s('mode'),so=!!$('s_so').value,sm=!!$('s_sm').value;
  const gx=n('device_max'),gn=Math.min(gx,Math.max(1,n('device_min'))),ra=n('device_step'),R=x=>Math.round(x/ra)*ra;
- let nr=0,b=-1,lz=1,mx=-1;for(let i=1;i<5;i++){const t=M(s('input_datetime','start_'+i));if(t<=u&&t>b){nr=i;b=t}if(t>mx){lz=i;mx=t}}nr=nr||lz;
- const art=mo==='Zeitplan'?s('input_select','type_'+nr):mo,ti=mo==='Zeitplan'?`Zeitplan ${nr}, ${art}`:art;
- let sp=s('input_boolean','battery_locked')==='on',fr=s('input_boolean','pv_ok')==='on',st='Pause: Automation greift nicht ein';
- if(mo!=='Pause'){
+ let nr=0,b=-1,lz=1,mx=-1;for(let i=1;i<5;i++){const t=M(s('start_'+i));if(t<=u&&t>b){nr=i;b=t}if(t>mx){lz=i;mx=t}}nr=nr||lz;
+ const plan=mo==='schedule',art=plan?s('type_'+nr):mo;
+ let st='paused';
+ if(mo!=='pause'){
   if(soc<=n('battery_min'))sp=true;else if(soc>=Math.min(100,n('battery_min')+n('battery_release')))sp=false;
   const pm=so?n('pv_min'):0;fr=fr&&!pvEingabe?pv>=Math.min(pm,n('pv_off')):pv>=pm;
-  const a=M(s('input_datetime','pv_from')),e=M(s('input_datetime','pv_until')),fen=a===e||(a<e?a<=u&&u<e:u>=a||u<e),ps=pm>0&&fen&&!fr;
-  let w=0;if(art==='Fester Wert'){const f=n(mo==='Zeitplan'?'power_'+nr:'fixed');w=f<=0?0:C(gn,gx,R(f))}
-  if(art==='Automatik'){const z=mo==='Zeitplan'?'_'+nr:'',hi=C(gn,gx,n('max'+z)),m=n('min'+z),lo=m<=0?0:C(gn,hi,m),q=n('target'+z);w=!sm?lo:Math.min(hi,Math.abs(last-ist-q)<=n('tolerance')?ist:R(last-q));w=w>=gn||lo>0?Math.max(lo,w):w*2>=gn?gn:0}
-  let r=w;if(ps)r=0;else if(sp&&w>0)r=so&&s('input_boolean','passthrough')==='on'&&pv>=Math.max(gn,n('passthrough_min')-(ist?50:0))?Math.max(gn,Math.min(w,Math.floor(pv/ra)*ra)):0;
-  const oh=art==='Automatik'&&!sm?', ohne Smartmeter':'';
-  ist=r;st=ps&&w>0?`${ti}: aus, wartet auf ${pm} W Sonne`:!r?(w>0?`${ti}: aus, Akku ${soc} % unter Untergrenze`:ti+(art==='Aus'?'':': 0 W'+oh)):`${ti}: ${r} W${sp?', nur Sonnenstrom':''}${oh}`;
+  const a=M(s('pv_from')),e=M(s('pv_until')),fen=a===e||(a<e?a<=u&&u<e:u>=a||u<e),ps=pm>0&&fen&&!fr;
+  let w=0;if(art==='fixed'){const f=n(plan?'power_'+nr:'fixed');w=f<=0?0:C(gn,gx,R(f))}
+  if(art==='automatic'){const z=plan?'_'+nr:'',hi=C(gn,gx,n('max'+z)),m=n('min'+z),lo=m<=0?0:C(gn,hi,m),q=n('target'+z);w=!sm?lo:Math.min(hi,Math.abs(last-ist-q)<=n('tolerance')?ist:R(last-q));w=w>=gn||lo>0?Math.max(lo,w):w*2>=gn?gn:0}
+  let r=w;if(ps)r=0;else if(sp&&w>0)r=so&&s('passthrough')==='on'&&pv>=Math.max(gn,n('passthrough_min')-(ist?50:0))?Math.max(gn,Math.min(w,Math.floor(pv/ra)*ra)):0;
+  ist=r;st=art==='off'?'off':ps&&w>0?'waiting_for_sun':sp&&!r&&w>0?'battery_locked':!r?'idle':sp?'solar_only':'feeding';
  }
- put('input_boolean.'+E+'battery_locked',sp?'on':'off');put('input_boolean.'+E+'pv_ok',fr?'on':'off');put('input_text.'+E+'status',st);
+ put('sensor.demo_status',st,{type:art,section:plan?nr:null,power:ist,pending:null,smart_meter:sm?'ok':'none',battery_locked:sp,solar_ok:fr,entities:ids,sources:{output:'number.ausgang',battery:'sensor.akku',measurement:'sensor.messung',grid_inverted:false,...(so&&{solar:'sensor.pv'}),...(sm&&{grid:'sensor.netz'})}});
  put('sensor.pv',pv);put('sensor.akku',soc);const mw=Math.round(ist*.97);put('sensor.messung',mw,{unit_of_measurement:'W'});put('sensor.netz',last-mw);put('number.ausgang',ist,{min:0,max:5000});
  put('sun.sun','x',{elevation:-Math.cos(u/1440*2*Math.PI)*40+4});
  $('o_uhr').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60).padStart(2,'0');$('o_pv').textContent=pv+' W';$('o_last').textContent=last+' W';$('o_soc').textContent=soc+' %';
  k.hass={states:{...S},callService,language:spr};
  if(!c.isConnected)k.shadowRoot.append(c);
 }
-async function callService(d,x,a){put(a.entity_id,d==='input_boolean'?x.slice(5):a.value??a.option??a.time);calc(/pv_(min|off)$/.test(a.entity_id))}
+async function callService(d,x,a){put(a.entity_id,d==='switch'?x.slice(5):a.value??a.option??a.time);calc(/pv_(min|off)$/.test(a.entity_id))}
 k._jetzt=()=>new Date(2026,5,1,0,+$('s_uhr').value);
-const cfg={image_path:'../www/battery-feed-in/',image:'house',output:'number.ausgang',battery:'sensor.akku',solar:'sensor.pv',grid:'sensor.netz',measurement:'sensor.messung'};
-const setz=()=>{k.setConfig({...cfg,image:$('s_bild').value,grid:$('s_sm').value?cfg.grid:undefined,solar:$('s_so').value?cfg.solar:undefined});calc()};k.setConfig(cfg);['s_bild','s_sm','s_so'].forEach(i=>$(i).addEventListener('change',setz));
+const cfg={image_path:'../custom_components/battery_feed_in/frontend/images/',image:'house'};
+k.setConfig(cfg);$('s_bild').addEventListener('change',()=>{k.setConfig({...cfg,image:$('s_bild').value});calc()});['s_sm','s_so'].forEach(i=>$(i).addEventListener('change',()=>calc()));
 $('s_spr').addEventListener('change',e=>{sprache(e.target.value);try{history.replaceState(null,'','?lang='+spr)}catch{}calc()});sprache(spr);
 $('sim').addEventListener('input',()=>calc());calc();
 window.demo={S,calc};}

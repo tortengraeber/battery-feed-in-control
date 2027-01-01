@@ -6,3 +6,4 @@ secrets.yaml
 .storage/
 *.db
 *.log
+.pytest_cache/

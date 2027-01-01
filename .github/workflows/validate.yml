@@ -3,19 +3,33 @@ name: Tests
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - run: pip install -r tests/requirements.txt
-      - run: python tests/validate.py
-      - run: python tests/validate.py en --nur-regelung
-      - run: node --check www/battery-feed-in-card.js
+          python-version: "3.14"
+      - run: sh tests/install.sh
+      - run: pytest -q --show-capture=no
+      - run: node --check custom_components/battery_feed_in/frontend/battery-feed-in-card.js
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration

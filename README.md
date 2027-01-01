@@ -2,11 +2,12 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.2.2 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.3.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
 You set all values in the user interface, with a graphical dashboard card if you like.
+The integration is installed via HACS and set up without YAML.
 
 **[▶ Try the demo](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=en)**
 – usable in the browser, with invented readings.
@@ -45,8 +46,7 @@ It needs these entities in Home Assistant, no matter which integration provides 
 | Solar power in W or kW | no | needed for solar minimum and pass-through |
 | Total grid power in W or kW | no | needed for automatic mode |
 
-**Quick check:** Change the output power by hand under Developer tools > States or on
-the device page. If the battery system follows, it will most likely work.
+**Quick check:** Change the output power by hand on the device page in Home Assistant. If the battery system follows, it will most likely work.
 
 Important: Switch off the system's own regulation (smart meter mode, automatic or
 AI mode) and choose the manual mode. Otherwise two controllers work against each other.
@@ -73,58 +73,63 @@ actions:
 
 ## Installation
 
-**1. Create a backup**
-Settings > System > Backups.
+You need Home Assistant 2025.12 or newer and, for the easy way,
+[HACS](https://hacs.xyz). Create a backup first (Settings > System > Backups).
 
-**2. Copy the files**
-Download via “Code” > “Download ZIP” at the top and unpack. Copy the folders
-`packages` and `blueprints` **from the `en` folder** and the folder `www` to
-`/config`. Merge existing folders, do not replace them.
+**1. Install**
 
-**3. Enable packages**
-Your `configuration.yaml` must contain:
+With HACS:
+1. Open HACS, three-dot menu at the top right > “Custom repositories”.
+2. Enter `https://github.com/tortengraeber/battery-feed-in-control`, type
+   “Integration”, and add it. Or directly:
+   [Open in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=tortengraeber&repository=battery-feed-in-control&category=integration).
+3. Search for “Battery Feed-in Control” and download it.
+4. Restart Home Assistant.
 
-```yaml
-homeassistant:
-  packages: !include_dir_named packages
-```
+Without HACS: download via “Code” > “Download ZIP” at the top, copy the folder
+`custom_components/battery_feed_in` to `/config/custom_components/` and restart.
 
-If `homeassistant:` already exists, only add the `packages` line below it.
+**2. Set up**
+Settings > Devices & services > Add integration > “Battery Feed-in Control”. Select your
+entities, leave optional ones empty if you do not have them. In the second step, enter
+the minimum and maximum power from the data sheet. Observe the feed-in limit that
+applies in your country, the default is 800 W. Afterwards the mode is “Pause”.
 
-**4. Check and restart**
-Developer tools > YAML > Check configuration. Then restart Home Assistant completely.
-The default values are set once, and the mode is “Pause”.
+The smart meter must show **positive** values for grid import. If it is the other way
+round, turn on “Smart meter shows feed-in as positive”.
 
-**5. Create the automation**
-Settings > Automations & scenes > Blueprints > “Battery Feed-in Control” > Create
-automation. Select your entities, leave optional ones empty if you do not have them,
-and save. The smart meter must show **positive** values for grid import. If it is the
-other way round, turn on “Smart meter has inverted sign”.
-
-**6. Set up the dashboard card**
-1. Settings > Dashboards > three-dot menu > Resources > Add resource.
-   URL: `/local/battery-feed-in-card.js?v=0.2.2`, type: JavaScript module.
-   If “Resources” is missing, turn on “Advanced mode” in your profile.
-2. Reload the browser or app.
-3. Dashboard > Edit > Add card > “Battery Feed-in Control”. Select the same entities
-   as in step 5.
-
-If the card is missing from the list, choose the “Manual” card and paste the contents
-of `en/dashboard_card.yaml`. On a computer, a view of the type “Panel (single card)”
+**3. Add the card**
+Reload the browser or app. Dashboard > Edit > Add card > “Battery Feed-in Control”. No
+resource is needed, and the card finds all entities by itself. Only the image and the
+language are left to choose. On a computer, a view of the type “Panel (single card)”
 gives the card the full width.
 
-**7. Set the limits of your device**
-In the card under “Battery system”: minimum power, maximum power and step size
-according to the data sheet. Observe the feed-in limit that applies in your country,
-the default is 800 W.
-
-**8. Test**
+**4. Test**
 1. Switch off other automations that control the battery system.
 2. Set “Start feed-in at” to 0 W and choose the mode “Fixed value” with 200 W.
 3. Check in the manufacturer's app whether the value arrives, and measure how long it
    takes.
 4. Under “Fine tuning”, set “Time between changes” longer than this time. Then choose
    Schedule or Automatic.
+
+**Several battery systems:** Add the integration once for each system and select the
+matching status in the card. Use the automatic mode for only one of them, otherwise they
+work against each other on the same smart meter.
+
+**Changing entities later:** Settings > Devices & services > Battery Feed-in Control >
+three-dot menu > “Reconfigure”. All values are kept.
+
+### Moving from version 0.2
+
+Up to 0.2 the project consisted of a package, a blueprint and a card to copy. Your
+values are not transferred, so write them down first.
+
+1. Delete the old automation, so that two controllers do not run at once.
+2. Delete the card from the dashboard and the resource `/local/battery-feed-in-card.js`.
+3. Delete these files: `/config/packages/battery_feed_in.yaml`,
+   `/config/blueprints/automation/battery_feed_in/`,
+   `/config/www/battery-feed-in-card.js` and `/config/www/battery-feed-in/`.
+4. Continue with step 1 of the installation.
 
 ## Modes
 
@@ -174,46 +179,48 @@ to “Fixed value” in this case.
 **Typical speeds:** 10 to 30 s for devices connected locally, 60 to 120 s for control
 via a manufacturer's cloud. If the value swings back and forth, increase the interval.
 
-The script “Feed-in: copy automatic values to all sections” copies the values of the
-Automatic mode to all sections, “Feed-in: set default values” resets everything.
+Every value is an entity of its own and can also be used in automations. The button
+“Copy automatic values to all sections” copies the values of the Automatic mode, “Reset
+to default values” resets everything except the limits of the battery system and pauses
+the control. Both are on the device page.
 
 ## Troubleshooting
 
 | Message or problem | Cause and solution |
 |---|---|
-| “Battery system not reachable, waiting” | switch or output power is unavailable, check the integration |
-| “waiting for … W of sun” | solar minimum not reached |
-| “battery … below lower limit” | the battery charges up to the release level first |
-| “no smart meter” | Automatic is selected, but no smart meter is set |
-| “smart meter missing” | no readings; the value is kept for 5 minutes, then the minimum applies |
-| Status stays empty | the automation from step 5 is missing or disabled |
+| “Battery system is not reachable” | switch or output power is unavailable, check the integration |
+| “Waiting for … W of sun” | solar minimum not reached |
+| “Battery charges to … % first” | lower limit reached, feed-in resumes after that |
+| “Automatic needs a smart meter” | Automatic is selected, but no smart meter is set |
+| “The smart meter provides no values” | no readings; the value is kept for 5 minutes, then the minimum applies |
+| The card says “not set up yet” | step 2 is missing, or the integration is just starting |
 | The value is set, but nothing happens | the system is not in manual mode, or its own regulation is active |
 | The value swings back and forth | increase “Time between changes”, check for a second controller |
-| Automatic regulates in the wrong direction | change “Smart meter has inverted sign” in the blueprint and the card |
+| Automatic regulates in the wrong direction | reconfigure the entities and change “Smart meter shows feed-in as positive” |
 | It does not switch off | without a switch, the output power must accept 0 W |
-| “Custom element doesn't exist” | check the resource from step 6, clear the cache |
+| “Custom element doesn't exist” | clear the browser cache, check that the integration is installed |
+| Reporting a problem | on the integration page, download the diagnostics via the three-dot menu and attach them to the [issue](../../issues/new/choose) |
 
 ## Updating and uninstalling
 
-**Updating:** Replace all files, adjust the version after `?v=` in the resource and
-restart Home Assistant. Your values are kept.
+**Updating:** HACS shows new versions. Download them and restart Home Assistant, your
+values are kept.
 
-**Uninstalling:** Delete the automation, card and resource, then
-`/config/packages/battery_feed_in.yaml`, `/config/blueprints/automation/battery_feed_in/`,
-`/config/www/battery-feed-in-card.js` and `/config/www/battery-feed-in/`. Restart.
+**Uninstalling:** Delete the card from the dashboard and the entry under Devices &
+services, then remove the integration in HACS and restart. The battery system keeps its
+last setting.
 
 It can be installed alongside the Anker version, but only one of them may control the
 battery system. Set the other one to “Pause”.
 
 ## Development
 
-The files in `en` are generated from `de` with `python tools/englisch.py`. The tests
-load everything into Home Assistant with simulated devices (Python 3.13):
+The rules are in `custom_components/battery_feed_in/control.py` (comments in German).
+The tests run Home Assistant with simulated devices:
 
 ```bash
-pip install -r tests/requirements.txt
-python tests/validate.py
-python tests/validate.py en
+sh tests/install.sh
+pytest
 ```
 
 ## Note

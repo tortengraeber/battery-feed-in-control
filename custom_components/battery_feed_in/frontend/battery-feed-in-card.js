@@ -1,12 +1,12 @@
 /*
  * Battery Feed-in Control: Karte für Home Assistant
- * Gehört zum Paket "battery_feed_in.yaml"
- * Ablage: /config/www/battery-feed-in-card.js
- * Bilder: /config/www/battery-feed-in/*.webp
- * Ressource: /local/battery-feed-in-card.js?v=0.2.2 (JavaScript-Modul)
+ * Die Integration "battery_feed_in" lädt diese Datei selbst,
+ * eine Ressource im Dashboard ist nicht nötig.
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.2.2";
+const VERSION = "0.3.0";
+const BILDPFAD = "/battery_feed_in/images/";
+// Interne Namen. Die echten Entitäten nennt der Statussensor, siehe _id().
 const P = "bfc_";
 const NUM = (k) => `input_number.${P}${k}`;
 const TIME = (k) => `input_datetime.${P}${k}`;
@@ -74,7 +74,6 @@ const EN = {
   "Größte Leistung": "Maximum power",
   "Schrittweite": "Step size",
   "{a} bis {b} W": "{a} to {b} W",
-  "Zähler zeigt Einspeisung positiv": "Meter shows feed-in as positive",
   "Netzbezug mitteln über": "Average grid import over",
   "Speicher": "Battery system",
   "Unter der Grenze Sonnenstrom durchleiten": "Pass solar power through below the limit",
@@ -93,7 +92,7 @@ const EN = {
   "Von {alt} auf {neu}.": "From {alt} to {neu}.",
   "Damit ist die Prüfung aus.": "This turns the check off.",
   "{name}: {wert}, ändern": "{name}: {wert}, change",
-  "Die Helfer der Einspeisung fehlen oder sind veraltet. Lege battery_feed_in.yaml in /config/packages ab und starte Home Assistant neu.": "The feed-in helpers are missing or outdated. Put battery_feed_in.yaml into /config/packages and restart Home Assistant.",
+  "Battery Feed-in Control ist noch nicht eingerichtet oder gerade nicht erreichbar. Einrichten: Einstellungen > Geräte & Dienste > Integration hinzufügen.": "Battery Feed-in Control is not set up yet or currently unavailable. To set it up: Settings > Devices & services > Add integration.",
   "werden eingespeist": "being fed in",
   "Keine Einspeisung": "No feed-in",
   "Speicher ist nicht erreichbar": "Battery system is not reachable",
@@ -127,13 +126,8 @@ const EN = {
   "Bungalow": "Bungalow",
   "Gezeichnet": "Drawn",
   "Eigenes Foto": "Own photo",
-  "Smartmeter, gesamte Netzleistung (optional)": "Smart meter, total grid power (optional)",
   "Automatik braucht ein Smartmeter, eingespeist wird das Minimum": "Automatic needs a smart meter, the minimum is fed in",
-  "Solarleistung (optional)": "Solar power (optional)",
-  "Ladestand des Speichers": "State of charge",
-  "Ausgangsleistung des Speichers": "Output power of the battery system",
-  "Schalter für die Abgabe (optional)": "Output switch (optional)",
-  "Gemessene Einspeisung (optional)": "Measured feed-in (optional)",
+  "Status des Speichers": "Status of the battery system",
   "Bild": "Image",
   "Eigenes Foto: Adresse, z. B. /local/balkon.jpg": "Own photo: address, e.g. /local/balcony.jpg",
   "Sprache": "Language",
@@ -151,8 +145,10 @@ const seite = () => {
   const h = document.querySelector("home-assistant");
   return deutsch((h && h.hass && h.hass.language) || document.documentElement.lang || navigator.language) ? "de" : "en";
 };
-// Intern gelten die deutschen Namen, das englische Paket hat englische Auswahlwerte
-const WAHL = { Off: "Aus", "Fixed value": "Fester Wert", Schedule: "Zeitplan", Automatic: "Automatik" };
+// Auswahlwerte der Integration und ihre Namen in der Karte
+const WAHL = { pause: "Pause", off: "Aus", fixed: "Fester Wert", schedule: "Zeitplan", automatic: "Automatik" };
+// Statussensor der Integration
+const istStatus = (s) => !!(s && s.attributes.sources && s.attributes.entities && s.attributes.entities.mode);
 
 // Szenen: Leitungen und Akkupegel in Bildkoordinaten (1800 x 600)
 const BILDER = [
@@ -511,52 +507,21 @@ const szene = (t) => `
 
 class BatteryFeedInCard extends HTMLElement {
   static getStubConfig(hass) {
-    const ids = Object.keys((hass && hass.states) || {});
-    const f = (dom, ...rx) => {
-      for (const r of rx) {
-        const x = ids.find((i) => i.startsWith(dom + ".") && r.test(i));
-        if (x) return x;
-      }
-      return undefined;
-    };
-    const c = {
-      output: f("number", /output_?limit/, /(load_preset|lastvorgabe)$/, /(discharge|output|ausgangs).*(power|leistung)/),
-      battery: f("sensor", /(solarbank|solarflow|battery|akku|speicher|marstek|venus|b2500).*(state_of_charge|ladestand|electric_level|soc)$/, /(state_of_charge|ladestand|electric_level)$/),
-      solar: f("sensor", /(solarbank|solarflow|b2500|speicher).*(solar_?power|solarleistung|solar_input_power|pv_power)$/, /(solar_power|solarleistung|solar_input_power|pv_power)$/),
-      grid: f("sensor", /(total_active_power|gesamtwirkleistung)$/),
-      switch: f("switch", /(allow_power_export|erlaube_leistungsabgabe)/),
-    };
-    Object.keys(c).forEach((k) => c[k] === undefined && delete c[k]);
-    return c;
+    const z = Object.values((hass && hass.states) || {}).find(istStatus);
+    return z ? { entity: z.entity_id } : {};
   }
 
   static getConfigForm() {
-    const e = (name, domain, device_class) => ({
-      name,
-      selector: { entity: { filter: device_class ? { domain, device_class } : { domain } } },
-    });
     const t = (s) => text(seite(), s);
     const L = {
-      output: "Ausgangsleistung des Speichers",
-      battery: "Ladestand des Speichers",
-      solar: "Solarleistung (optional)",
-      grid: "Smartmeter, gesamte Netzleistung (optional)",
-      grid_inverted: "Zähler zeigt Einspeisung positiv",
-      switch: "Schalter für die Abgabe (optional)",
-      measurement: "Gemessene Einspeisung (optional)",
+      entity: "Status des Speichers",
       image: "Bild",
       own_image: "Eigenes Foto: Adresse, z. B. /local/balkon.jpg",
       language: "Sprache",
     };
     return {
       schema: [
-        e("output", ["number", "input_number"]),
-        e("battery", "sensor", "battery"),
-        e("solar", "sensor", "power"),
-        e("grid", "sensor", "power"),
-        { name: "grid_inverted", selector: { boolean: {} } },
-        e("switch", ["switch", "input_boolean"]),
-        e("measurement", "sensor", "power"),
+        { name: "entity", selector: { entity: { filter: { integration: "battery_feed_in", domain: "sensor", device_class: "enum" } } } },
         {
           name: "image",
           selector: { select: { mode: "dropdown", options: BILDER.map(([value, label]) => ({ value, label: t(label) })) } },
@@ -603,8 +568,32 @@ class BatteryFeedInCard extends HTMLElement {
 
   // ---------- Zustände ----------
 
+  // Statussensor aus der Konfiguration, sonst der erste gefundene
+  _quelle() {
+    const st = this._hass.states;
+    const id = this._config.entity || this._gefunden;
+    let s = st[id];
+    if (!this._config.entity && !istStatus(s)) {
+      s = Object.values(st).find(istStatus);
+      if (s) this._gefunden = s.entity_id;
+    }
+    this._status = istStatus(s) ? s : null;
+    this._q = this._status ? this._status.attributes.sources : {};
+  }
+
+  // Interner Name -> echte Entität, auch wenn sie umbenannt wurde
+  _id(id) {
+    const m = /^input_\w+\.bfc_(\w+)$/.exec(id);
+    return m && this._status ? this._status.attributes.entities[m[1]] : id;
+  }
+
   _st(id) {
-    return id ? this._hass.states[id] : undefined;
+    return id ? this._hass.states[this._id(id)] : undefined;
+  }
+
+  // Zusatzangabe des Statussensors
+  _merk(k) {
+    return this._status ? this._status.attributes[k] : undefined;
   }
 
   // Auswahlwerte immer mit den internen Namen
@@ -653,14 +642,13 @@ class BatteryFeedInCard extends HTMLElement {
     this._offen[id] = o;
     o.timer = setTimeout(() => {
       o.gesendet = Date.now();
-      const d = id.split(".")[0];
-      const [dienst, daten] = {
-        input_number: ["set_value", { value: v }],
-        input_select: ["select_option", { option: this._option(id, v) }],
-        input_datetime: ["set_datetime", { time: v }],
-        input_boolean: [v === "on" ? "turn_on" : "turn_off", {}],
-      }[d];
-      Promise.resolve(this._hass.callService(d, dienst, { entity_id: id, ...daten })).catch(() => {
+      const [d, dienst, daten] = {
+        input_number: ["number", "set_value", { value: v }],
+        input_select: ["select", "select_option", { option: this._option(id, v) }],
+        input_datetime: ["time", "set_value", { time: v }],
+        input_boolean: ["switch", v === "on" ? "turn_on" : "turn_off", {}],
+      }[id.split(".")[0]];
+      Promise.resolve(this._hass.callService(d, dienst, { entity_id: this._id(id), ...daten })).catch(() => {
         delete this._offen[id];
         this._sync();
       });
@@ -669,7 +657,7 @@ class BatteryFeedInCard extends HTMLElement {
     this._sync();
   }
 
-  // Interner Name -> Auswahlwert, den das installierte Paket kennt
+  // Name in der Karte -> Auswahlwert der Integration
   _option(id, v) {
     const o = ((this._st(id) || {}).attributes || {}).options || [];
     return o.includes(v) ? v : o.find((x) => WAHL[x] === v) || v;
@@ -1137,6 +1125,7 @@ class BatteryFeedInCard extends HTMLElement {
 
   _sync() {
     if (!this._hass || !this._config) return;
+    this._quelle();
     const w0 = this._config.language;
     const spr = w0 === "de" || w0 === "en" ? w0 : deutsch((this._hass.locale || {}).language || this._hass.language || navigator.language) ? "de" : "en";
     if (!this.$ || spr !== this._spr) {
@@ -1144,12 +1133,12 @@ class BatteryFeedInCard extends HTMLElement {
       this._bau();
     }
     const T = (x, v) => this._t(x, v);
-    const fehlt = !this._st(MODUS) || !this._st(NUM("device_max"));
+    const fehlt = !this._status || !this._st(MODUS) || !this._st(NUM("device_max"));
     this.$("fehlt").hidden = !fehlt;
     this.$("alles").hidden = fehlt;
     if (fehlt) {
       this.$("fehlt").textContent =
-        T("Die Helfer der Einspeisung fehlen oder sind veraltet. Lege battery_feed_in.yaml in /config/packages ab und starte Home Assistant neu.");
+        T("Battery Feed-in Control ist noch nicht eingerichtet oder gerade nicht erreichbar. Einrichten: Einstellungen > Geräte & Dienste > Integration hinzufügen.");
       return;
     }
     const jetzt = this._jetzt ? this._jetzt() : new Date();
@@ -1157,23 +1146,22 @@ class BatteryFeedInCard extends HTMLElement {
     const akt = this.shadowRoot.activeElement;
     const modus = this._val(MODUS);
 
-    const pv = this._watt(this._config.solar);
-    const akku = this._zahl(this._config.battery);
-    const nz = this._watt(this._config.grid);
-    const netz = nz !== null && this._config.grid_inverted ? -nz : nz;
-    const status = (this._st(`input_text.${P}status`) || {}).state || "";
-    let ab = this._zahl(this._config.output);
-    const sch = this._st(this._config.switch);
+    const pv = this._watt(this._q.solar);
+    const akku = this._zahl(this._q.battery);
+    const nz = this._watt(this._q.grid);
+    const netz = nz !== null && this._q.grid_inverted ? -nz : nz;
+    const status = this._status.state;
+    const gleich = this._merk("pending") > 0 ? this._merk("pending") : 0;
+    const meter = this._merk("type") === "automatic" ? this._merk("smart_meter") : "ok";
+    let ab = this._zahl(this._q.output);
+    const sch = this._st(this._q.switch);
     if (sch && sch.state === "off") ab = 0;
-    if (ab === null) {
-      const t = /: (\d+) W/.exec(status);
-      ab = t ? +t[1] : /\b(aus|off)\b/i.test(status) ? 0 : null;
-    }
+    if (ab === null && !["paused", "unavailable_source"].includes(status)) ab = this._merk("power");
 
     // Gemessene Einspeisung hat Vorrang vor der Vorgabe. Das Vorzeichen hängt
     // vom Anschluss ab, unter 5 W ist es nur der Eigenverbrauch des Wechselrichters.
     const soll = ab;
-    let mess = this._watt(this._config.measurement);
+    let mess = this._watt(this._q.measurement);
     if (mess !== null) {
       mess = Math.abs(mess) < 5 ? 0 : Math.abs(mess);
       ab = mess;
@@ -1184,22 +1172,20 @@ class BatteryFeedInCard extends HTMLElement {
     this._txt("watt", ab === null ? "–" : Math.round(ab));
     const frei = Math.min(100, this._val(NUM("battery_min")) + this._val(NUM("battery_release")));
     let g = T(ab > 0 ? "werden eingespeist" : "Keine Einspeisung");
-    let x;
-    if (/nicht erreichbar|not reachable/.test(status)) g = T("Speicher ist nicht erreichbar");
+    if (status === "unavailable_source") g = T("Speicher ist nicht erreichbar");
     else if (modus === "Pause") g = T("Pause, die Automation greift nicht ein");
     else if (modus === "Aus") g = T(ab > 0 ? "Wird ausgeschaltet" : "Abgabe ist ausgeschaltet");
-    else if ((x = /(?:wartet auf|waiting for) (\d+) W/.exec(status))) g = T("Wartet auf {w} W Sonne", { w: x[1] });
-    else if (/unter Untergrenze|below lower limit/.test(status)) g = T("Akku lädt erst bis {p} %", { p: frei });
-    else if (mess === null && (x = /(?:danach|then) (\d+) W/.exec(status))) g = T("werden eingespeist, gleich {w} W", { w: x[1] });
+    else if (status === "waiting_for_sun") g = T("Wartet auf {w} W Sonne", { w: this._val(NUM("pv_min")) });
+    else if (status === "battery_locked") g = T("Akku lädt erst bis {p} %", { p: frei });
+    else if (mess === null && gleich) g = T("werden eingespeist, gleich {w} W", { w: gleich });
     else if (mess === 0 && soll > 0) g = T("Noch keine Einspeisung gemessen");
-    else if (/nur Sonnenstrom|solar only/.test(status)) g = T("nur Sonnenstrom, der Akku wird geschont");
-    else if (/ohne Smartmeter|no smart meter/.test(status)) g = T("Automatik braucht ein Smartmeter, eingespeist wird das Minimum");
-    if (/Smartmeter fehlt|smart meter missing/.test(status)) g += ". " + T("Smartmeter liefert keine Werte");
+    else if (status === "solar_only") g = T("nur Sonnenstrom, der Akku wird geschont");
+    else if (meter === "none") g = T("Automatik braucht ein Smartmeter, eingespeist wird das Minimum");
+    if (meter === "missing") g += ". " + T("Smartmeter liefert keine Werte");
     const sz = this.$("soll");
-    sz.hidden = !this._config.measurement;
-    x = /(?:danach|then) (\d+) W/.exec(status);
+    sz.hidden = !this._q.measurement;
     const szText = mess === null ? T("Messung fehlt, gezeigt wird die Vorgabe")
-      : soll === null ? "" : (soll > 0 ? T("Vorgabe {w} W", { w: Math.round(soll) }) : T("Vorgabe aus")) + (x ? ", " + T("gleich {w} W", { w: x[1] }) : "");
+      : soll === null ? "" : (soll > 0 ? T("Vorgabe {w} W", { w: Math.round(soll) }) : T("Vorgabe aus")) + (gleich ? ", " + T("gleich {w} W", { w: gleich }) : "");
     this._txt("soll", szText);
     if (this.$("grund").textContent !== g) this._txt("grund", g);
 
@@ -1219,9 +1205,9 @@ class BatteryFeedInCard extends HTMLElement {
     const artVon = (n) => this._val(SEL("type_" + n));
     // Ohne Smartmeter entfällt alles, was den Netzbezug braucht. Eine schon
     // gewählte Automatik bleibt sichtbar, damit man sie umstellen kann.
-    const ohne = !this._config.grid;
+    const ohne = !this._q.grid;
     // Ohne Solarsensor entfällt der PV-Mindestwert
-    this.$("wk_pv").hidden = this.$("pvregel").hidden = this.$("pvzeit").hidden = !this._config.solar;
+    this.$("wk_pv").hidden = this.$("pvregel").hidden = this.$("pvzeit").hidden = !this._q.solar;
     this.$("wk_haus").hidden = this.$("wk_netz").hidden = ohne;
     this.$$('[data-modus="Automatik"]').forEach((b) => (b.hidden = ohne && modus !== "Automatik"));
     this.$$('[data-v="Automatik"]').forEach((b) => (b.hidden = ohne && artVon(b.dataset.art) !== "Automatik"));
@@ -1292,7 +1278,7 @@ class BatteryFeedInCard extends HTMLElement {
 
     const von = minuten(this._val(TIME("pv_from")));
     const bis = minuten(this._val(TIME("pv_until")));
-    const aktiv = !!this._config.solar && this._val(NUM("pv_min")) > 0;
+    const aktiv = !!this._q.solar && this._val(NUM("pv_min")) > 0;
     const st = !aktiv ? [] : von === bis ? [[0, 1440]] : von < bis ? [[von, bis]] : [[0, bis], [von, 1440]];
     this._html("pvzeit", st.map(([a, b]) => `<i style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></i>`).join(""));
     this.$("leg").hidden = !aktiv;
@@ -1317,7 +1303,7 @@ class BatteryFeedInCard extends HTMLElement {
     const von = minuten(this._val(TIME("pv_from")));
     const bis = minuten(this._val(TIME("pv_until")));
     const gilt = von === bis || (von < bis ? m >= von && m < bis : m >= von || m < bis);
-    const frei = (this._st(`input_boolean.${P}pv_ok`) || {}).state === "on";
+    const frei = this._merk("solar_ok");
     const max = this._skala();
     const pz = (v) => `${clamp(0, 100, (v / max) * 100)}%`;
     this.$("b_pv").style.width = pz(pv || 0);
@@ -1337,7 +1323,7 @@ class BatteryFeedInCard extends HTMLElement {
       : this._t(frei ? "genug Sonne" : "zu wenig Sonne"));
 
     const min = this._val(NUM("battery_min"));
-    const gesperrt = (this._st(`input_boolean.${P}battery_locked`) || {}).state === "on";
+    const gesperrt = this._merk("battery_locked");
     this.$("b_akku").style.width = `${clamp(0, 100, akku || 0)}%`;
     const mg = this.$("m_min");
     mg.style.left = `${min}%`;
@@ -1349,7 +1335,7 @@ class BatteryFeedInCard extends HTMLElement {
     this._txt("t_min", this._t("nicht unter {p} %", { p: min }));
     t.classList.toggle("li", min > 60);
     t.style.left = `${min}%`;
-    this.$("durch").hidden = !this._config.solar;
+    this.$("durch").hidden = !this._q.solar;
     const d = this._geraet();
     this._txt("r_geraet", this._t("{a} bis {b} W", { a: d.min, b: d.max }));
     this._txt("r_akku", gesperrt ? this._t("gesperrt bis {p} %", { p: Math.min(100, min + this._val(NUM("battery_release"))) }) : this._t("Akku frei"));
@@ -1367,13 +1353,13 @@ class BatteryFeedInCard extends HTMLElement {
   _akkuFarbe(akku, frei, gesperrt, leer) {
     if (akku === null) return frei;
     if (akku <= 10) return leer;
-    const zu = (this._st(`input_boolean.${P}battery_locked`) || {}).state === "on";
+    const zu = this._merk("battery_locked");
     return zu || akku <= this._val(NUM("battery_min")) ? gesperrt : frei;
   }
 
   _foto(wahl, el, trueb, akku) {
     const eigen = wahl === "own";
-    const pfad = this._config.image_path || "/local/battery-feed-in/";
+    const pfad = this._config.image_path || BILDPFAD;
     const key = eigen ? this._config.own_image : pfad + wahl;
     const sz = SZENEN[wahl];
     if (this._bild !== key) {
