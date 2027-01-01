@@ -6,11 +6,12 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME, UnitOfPower
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, CONF_NAME, PERCENTAGE, UnitOfPower
 from homeassistant.helpers import selector
 
 from .const import (
     CONF_BATTERY,
+    CONF_CHARGE_PRIORITY,
     CONF_GRID,
     CONF_GRID_INVERTED,
     CONF_MEASUREMENT,
@@ -39,6 +40,7 @@ QUELLEN = {
     vol.Optional(CONF_GRID): _entitaet("sensor", "power"),
     vol.Optional(CONF_GRID_INVERTED, default=False): selector.BooleanSelector(),
     vol.Optional(CONF_MEASUREMENT): _entitaet("sensor", "power"),
+    vol.Optional(CONF_CHARGE_PRIORITY): _entitaet(["number", "input_number"]),
 }
 
 
@@ -58,6 +60,9 @@ class FeedInConfigFlow(ConfigFlow, domain=DOMAIN):
             return {CONF_OUTPUT: "needs_watt"}
         if s and not daten.get(CONF_SWITCH) and float(s.attributes.get("min") or 0) > 0:
             return {CONF_SWITCH: "needs_switch"}
+        p = self.hass.states.get(daten.get(CONF_CHARGE_PRIORITY) or "")
+        if p and p.attributes.get(ATTR_UNIT_OF_MEASUREMENT, PERCENTAGE) != PERCENTAGE:
+            return {CONF_CHARGE_PRIORITY: "needs_percent"}
         return {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

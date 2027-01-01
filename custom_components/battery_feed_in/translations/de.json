@@ -12,7 +12,8 @@
           "solar": "Solarleistung (optional)",
           "grid": "Smartmeter, gesamte Netzleistung (optional)",
           "grid_inverted": "Smartmeter zeigt Einspeisung positiv",
-          "measurement": "Gemessene Einspeisung (optional)"
+          "measurement": "Gemessene Einspeisung (optional)",
+          "charge_priority": "Ladeprioritätslimit (optional)"
         },
         "data_description": {
           "output": "Zahl in W, die bestimmt, wie viel der Speicher einspeist.",
@@ -20,7 +21,8 @@
           "solar": "Nötig für den PV-Mindestwert und zum Durchleiten von Sonnenstrom.",
           "grid": "Nur für die Automatik nötig. Bei drei Phasen die Summe auswählen.",
           "grid_inverted": "Aus lassen, wenn Netzbezug positiv angezeigt wird. Das ist der Normalfall.",
-          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter."
+          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter.",
+          "charge_priority": "Nur wenn dein Speicher eine solche Einstellung in % hat, zum Beispiel die Anker Solarbank. Sie lässt sich dann in der Karte ändern."
         }
       },
       "device": {
@@ -47,7 +49,8 @@
           "solar": "Solarleistung (optional)",
           "grid": "Smartmeter, gesamte Netzleistung (optional)",
           "grid_inverted": "Smartmeter zeigt Einspeisung positiv",
-          "measurement": "Gemessene Einspeisung (optional)"
+          "measurement": "Gemessene Einspeisung (optional)",
+          "charge_priority": "Ladeprioritätslimit (optional)"
         },
         "data_description": {
           "output": "Zahl in W, die bestimmt, wie viel der Speicher einspeist.",
@@ -55,14 +58,16 @@
           "solar": "Nötig für den PV-Mindestwert und zum Durchleiten von Sonnenstrom.",
           "grid": "Nur für die Automatik nötig. Bei drei Phasen die Summe auswählen.",
           "grid_inverted": "Aus lassen, wenn Netzbezug positiv angezeigt wird. Das ist der Normalfall.",
-          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter."
+          "measurement": "Nur zur Anzeige, zum Beispiel eine Messsteckdose am Wechselrichter.",
+          "charge_priority": "Nur wenn dein Speicher eine solche Einstellung in % hat, zum Beispiel die Anker Solarbank. Sie lässt sich dann in der Karte ändern."
         }
       }
     },
     "error": {
       "needs_switch": "Diese Ausgangsleistung lässt sich nicht auf 0 W stellen. Wähle einen Schalter zum Ausschalten.",
       "needs_watt": "Die Ausgangsleistung muss in W angegeben sein.",
-      "min_above_max": "Die kleinste Leistung darf nicht über der größten liegen."
+      "min_above_max": "Die kleinste Leistung darf nicht über der größten liegen.",
+      "needs_percent": "Das Ladeprioritätslimit muss in % angegeben sein."
     },
     "abort": {
       "already_configured": "Dieser Speicher ist schon eingerichtet.",

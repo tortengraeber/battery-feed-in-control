@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.3.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.4.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
@@ -45,6 +45,8 @@ It needs these entities in Home Assistant, no matter which integration provides 
 | Output switch, `switch` or `input_boolean` | no | without it, the output power must accept 0 W |
 | Solar power in W or kW | no | needed for solar minimum and pass-through |
 | Total grid power in W or kW | no | needed for automatic mode |
+| Measured feed-in in W or kW | no | only for display |
+| Charge priority limit in %, `number` or `input_number` | no | only for systems with this setting, e.g. Anker Solarbank |
 
 **Quick check:** Change the output power by hand on the device page in Home Assistant. If the battery system follows, it will most likely work.
 
@@ -175,6 +177,7 @@ to “Fixed value” in this case.
 | Release after + | 5 % | so again from 20 % |
 | Pass solar power through | on | delivers at most what the sun supplies |
 | Pass through from | 150 W | |
+| Charge priority limit (optional) | value of the system | set directly on the battery system, which evaluates it itself; below it, it may deliver less |
 
 **Typical speeds:** 10 to 30 s for devices connected locally, 60 to 120 s for control
 via a manufacturer's cloud. If the value swings back and forth, increase the interval.

@@ -9,7 +9,7 @@ from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_GRID_INVERTED, SOURCES, STATES
+from .const import CONF_CHARGE_PRIORITY, CONF_GRID_INVERTED, SOURCES, STATES
 from .controller import FeedInConfigEntry, FeedInController
 from .entity import FeedInEntity
 
@@ -58,7 +58,9 @@ class FeedInStatus(FeedInEntity, SensorEntity):
                 **{k: data[k] for k in SOURCES if data.get(k)},
                 CONF_GRID_INVERTED: bool(data.get(CONF_GRID_INVERTED)),
             },
-            "entities": dict(sorted(c.entities.items())),
+            # Das Limit gehört dem Speicher, die Karte stellt es dort direkt ein
+            "entities": dict(sorted(c.entities.items()))
+            | ({CONF_CHARGE_PRIORITY: p} if (p := data.get(CONF_CHARGE_PRIORITY)) else {}),
         }
 
 

@@ -52,6 +52,7 @@ N('battery_min',15,0,95,1);N('battery_release',5,1,50,1);N('passthrough_min',150
 W('time','pv_from','08:00:00');W('time','pv_until','19:00:00');
 W('select','mode','schedule',{options:['pause','off','fixed','schedule','automatic']});W('switch','passthrough','on');
 const s=x=>S[ids[x]].state,n=x=>+s(x),M=t=>{const p=t.split(':');return p[0]*60+ +p[1]},C=(a,b,x)=>Math.max(a,Math.min(b,x));
+ids.charge_priority='number.ladeprio';put('number.ladeprio',80,{min:0,max:100,step:5});
 let ist=0,sp=false,fr=false;
 const c=document.createElement('style');c.textContent='ha-card{background:var(--card-background-color);border-radius:12px;border:1px solid var(--divider-color)}';
 let spr=new URLSearchParams(location.search).get('lang')||(/^de/i.test(navigator.language)?'de':'en');if(spr!=='de')spr='en';
@@ -76,7 +77,7 @@ function calc(pvEingabe){
   let r=w;if(ps)r=0;else if(sp&&w>0)r=so&&s('passthrough')==='on'&&pv>=Math.max(gn,n('passthrough_min')-(ist?50:0))?Math.max(gn,Math.min(w,Math.floor(pv/ra)*ra)):0;
   ist=r;st=art==='off'?'off':ps&&w>0?'waiting_for_sun':sp&&!r&&w>0?'battery_locked':!r?'idle':sp?'solar_only':'feeding';
  }
- put('sensor.demo_status',st,{type:art,section:plan?nr:null,power:ist,pending:null,smart_meter:sm?'ok':'none',battery_locked:sp,solar_ok:fr,entities:ids,sources:{output:'number.ausgang',battery:'sensor.akku',measurement:'sensor.messung',grid_inverted:false,...(so&&{solar:'sensor.pv'}),...(sm&&{grid:'sensor.netz'})}});
+ put('sensor.demo_status',st,{type:art,section:plan?nr:null,power:ist,pending:null,smart_meter:sm?'ok':'none',battery_locked:sp,solar_ok:fr,entities:ids,sources:{output:'number.ausgang',battery:'sensor.akku',measurement:'sensor.messung',charge_priority:'number.ladeprio',grid_inverted:false,...(so&&{solar:'sensor.pv'}),...(sm&&{grid:'sensor.netz'})}});
  put('sensor.pv',pv);put('sensor.akku',soc);const mw=Math.round(ist*.97);put('sensor.messung',mw,{unit_of_measurement:'W'});put('sensor.netz',last-mw);put('number.ausgang',ist,{min:0,max:5000});
  put('sun.sun','x',{elevation:-Math.cos(u/1440*2*Math.PI)*40+4});
  $('o_uhr').textContent=String(u/60|0).padStart(2,'0')+':'+String(u%60).padStart(2,'0');$('o_pv').textContent=pv+' W';$('o_last').textContent=last+' W';$('o_soc').textContent=soc+' %';

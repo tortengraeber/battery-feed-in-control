@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 – 2027-01-01 (beta)
+
+- Optional charge priority limit, for example for the Anker Solarbank: select the entity
+  during setup or via "Reconfigure", then it can be set in the card under battery protection
+
+---
+
+- Optionales Ladeprioritätslimit, zum Beispiel für die Anker Solarbank: Entität bei der
+  Einrichtung oder über „Neu konfigurieren“ auswählen, dann ist es in der Karte unter
+  „Akkuschutz“ einstellbar
+
 ## 0.3.0 – 2027-01-01 (beta)
 
 - Now a real integration: installed via HACS, set up under Devices & services, no YAML

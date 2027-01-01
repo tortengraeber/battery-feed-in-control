@@ -12,7 +12,8 @@
           "solar": "Solar power (optional)",
           "grid": "Smart meter, total grid power (optional)",
           "grid_inverted": "Smart meter shows feed-in as positive",
-          "measurement": "Measured feed-in (optional)"
+          "measurement": "Measured feed-in (optional)",
+          "charge_priority": "Charge priority limit (optional)"
         },
         "data_description": {
           "output": "Number in W that sets how much the system feeds in.",
@@ -20,7 +21,8 @@
           "solar": "Needed for the solar minimum and for passing solar power through.",
           "grid": "Only needed for the automatic mode. With three phases, select the sum.",
           "grid_inverted": "Leave off if grid import is shown as positive, which is the usual case.",
-          "measurement": "Only for display, for example a smart plug at the inverter."
+          "measurement": "Only for display, for example a smart plug at the inverter.",
+          "charge_priority": "Only if your battery system has such a setting in %, for example the Anker Solarbank. It can then be changed in the card."
         }
       },
       "device": {
@@ -47,7 +49,8 @@
           "solar": "Solar power (optional)",
           "grid": "Smart meter, total grid power (optional)",
           "grid_inverted": "Smart meter shows feed-in as positive",
-          "measurement": "Measured feed-in (optional)"
+          "measurement": "Measured feed-in (optional)",
+          "charge_priority": "Charge priority limit (optional)"
         },
         "data_description": {
           "output": "Number in W that sets how much the system feeds in.",
@@ -55,14 +58,16 @@
           "solar": "Needed for the solar minimum and for passing solar power through.",
           "grid": "Only needed for the automatic mode. With three phases, select the sum.",
           "grid_inverted": "Leave off if grid import is shown as positive, which is the usual case.",
-          "measurement": "Only for display, for example a smart plug at the inverter."
+          "measurement": "Only for display, for example a smart plug at the inverter.",
+          "charge_priority": "Only if your battery system has such a setting in %, for example the Anker Solarbank. It can then be changed in the card."
         }
       }
     },
     "error": {
       "needs_switch": "This output power cannot be set to 0 W. Select a switch to turn the output off.",
       "needs_watt": "The output power must be in W.",
-      "min_above_max": "The minimum must not be above the maximum."
+      "min_above_max": "The minimum must not be above the maximum.",
+      "needs_percent": "The charge priority limit must be in %."
     },
     "abort": {
       "already_configured": "This battery system is already set up.",

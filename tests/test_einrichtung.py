@@ -57,6 +57,22 @@ async def test_entitaeten_aendern(haus):
     assert float(x.wert("fixed")) == 333
 
 
+async def test_ladeprioritaet(haus):
+    """Freiwillige Angabe, die Karte stellt sie direkt am Speicher ein."""
+    x = await haus.start()
+    assert "charge_priority" not in x.status.attributes["entities"]
+    x.st.async_set("number.prio", "80", {"min": 0, "max": 100, **W})
+    r = await x.entry.start_reconfigure_flow(x.h)
+    eingabe = {**x.entry.data, "charge_priority": "number.prio"}
+    r = await x.h.config_entries.flow.async_configure(r["flow_id"], eingabe)
+    assert r["errors"] == {"charge_priority": "needs_percent"}
+    x.st.async_set("number.prio", "80", {"min": 0, "max": 100, "unit_of_measurement": "%"})
+    r = await x.h.config_entries.flow.async_configure(r["flow_id"], eingabe)
+    assert r["reason"] == "reconfigure_successful"
+    await x.settle()
+    assert x.id("charge_priority") == "number.prio"
+
+
 async def test_neustart(haus):
     """Einstellungen, Akkusperre und der letzte Befehl bleiben erhalten."""
     x = await haus.start()

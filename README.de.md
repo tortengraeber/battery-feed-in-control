@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.3.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.4.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle
@@ -45,6 +45,8 @@ Nötig sind diese Entitäten in Home Assistant, egal aus welcher Integration:
 | Schalter für die Abgabe, `switch` oder `input_boolean` | nein | ohne ihn muss die Ausgangsleistung 0 W zulassen |
 | Solarleistung in W oder kW | nein | nötig für PV-Mindestwert und Durchleiten |
 | Gesamte Netzleistung in W oder kW | nein | nötig für die Automatik |
+| Gemessene Einspeisung in W oder kW | nein | nur zur Anzeige |
+| Ladeprioritätslimit in %, `number` oder `input_number` | nein | nur bei Speichern mit dieser Einstellung, z. B. Anker Solarbank |
 
 **Schnelltest:** Ändere die Ausgangsleistung von Hand auf der Geräteseite in Home
 Assistant. Folgt der Speicher, wird es sehr wahrscheinlich funktionieren.
@@ -178,6 +180,7 @@ diesem Fall auf „Fester Wert“ um.
 | Wieder freigeben nach + | 5 % | also wieder ab 20 % |
 | Sonnenstrom durchleiten | an | gibt höchstens ab, was die Sonne liefert |
 | Durchleiten ab | 150 W | |
+| Ladeprioritätslimit (optional) | Wert des Speichers | wird direkt am Speicher eingestellt, der es selbst auswertet; darunter kann er weniger abgeben |
 
 **Übliches Tempo:** 10 bis 30 s bei lokal angebundenen Geräten, 60 bis 120 s bei
 Steuerung über die Cloud des Herstellers. Pendelt der Wert, den Abstand erhöhen.

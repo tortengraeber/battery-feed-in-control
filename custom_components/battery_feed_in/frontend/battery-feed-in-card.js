@@ -4,7 +4,7 @@
  * eine Ressource im Dashboard ist nicht nötig.
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const BILDPFAD = "/battery_feed_in/images/";
 // Interne Namen. Die echten Entitäten nennt der Statussensor, siehe _id().
 const P = "bfc_";
@@ -13,6 +13,7 @@ const TIME = (k) => `input_datetime.${P}${k}`;
 const SEL = (k) => `input_select.${P}${k}`;
 const MODUS = SEL("mode");
 const DURCH = `input_boolean.${P}passthrough`;
+const PRIO = NUM("charge_priority");
 const NRS = [1, 2, 3, 4];
 
 const MODI = [
@@ -77,6 +78,7 @@ const EN = {
   "Netzbezug mitteln über": "Average grid import over",
   "Speicher": "Battery system",
   "Unter der Grenze Sonnenstrom durchleiten": "Pass solar power through below the limit",
+  "Ladeprioritätslimit": "Charge priority limit",
   "Durchleiten ab": "Pass through from",
   "Abbrechen": "Cancel",
   "Fertig": "Done",
@@ -290,6 +292,10 @@ const INFO = {
   passthrough: [
     "Wirkt nur, solange der Akku gesperrt ist.\n\nAn: Es wird höchstens so viel eingespeist, wie die Sonne gerade liefert. Der Akku wird geschont, lädt aber langsamer.\nAus: Es wird nichts eingespeist, der ganze Sonnenstrom lädt den Akku.",
     "Only has an effect while the battery is locked.\n\nOn: At most as much is fed in as the sun currently supplies. The battery is spared but charges more slowly.\nOff: Nothing is fed in, all solar power charges the battery.",
+  ],
+  charge_priority: [
+    "Eine Einstellung des Speichers selbst: Bis zu diesem Ladestand hat Laden Vorrang. Darunter kann er weniger abgeben, als vorgegeben ist.\n\nDie Karte stellt den Wert direkt am Speicher ein. Bis er bestätigt ist, kann es etwas dauern.",
+    "A setting of the battery system itself: charging has priority up to this level. Below it, the system may deliver less than the setpoint.\n\nThe card sets the value directly on the battery system. It can take a moment until it is confirmed.",
   ],
   passthrough_min: [
     "Erst ab dieser Solarleistung wird bei gesperrtem Akku durchgeleitet. Aufgehört wird 50 W darunter, damit es bei Wolken nicht ständig umschaltet.",
@@ -619,7 +625,7 @@ class BatteryFeedInCard extends HTMLElement {
     const s = this._st(id);
     if (o) {
       const gleich = s && (typeof o.v === "number" ? parseFloat(s.state) === o.v : this._wert(id, s) === o.v);
-      if (o.gesendet && (gleich || Date.now() - o.gesendet > 5000)) delete this._offen[id];
+      if (o.gesendet && (gleich || Date.now() - o.gesendet > (id === PRIO ? 90000 : 5000))) delete this._offen[id];
       else return o.v;
     }
     if (!s) return null;
@@ -648,7 +654,7 @@ class BatteryFeedInCard extends HTMLElement {
         input_datetime: ["time", "set_value", { time: v }],
         input_boolean: ["switch", v === "on" ? "turn_on" : "turn_off", {}],
       }[id.split(".")[0]];
-      Promise.resolve(this._hass.callService(d, dienst, { entity_id: this._id(id), ...daten })).catch(() => {
+      Promise.resolve(this._hass.callService(id === PRIO ? this._id(id).split(".")[0] : d, dienst, { entity_id: this._id(id), ...daten })).catch(() => {
         delete this._offen[id];
         this._sync();
       });
@@ -1027,7 +1033,7 @@ class BatteryFeedInCard extends HTMLElement {
             ${mehr(t("Anpassen"), step(NUM("battery_min"), t("Untergrenze"), "%") + step(NUM("battery_release"), t("Wieder freigeben nach +"), "%") +
               `<div id="durch">` +
               `<div class="row"><div class="lw"><span class="lbl" id="dl_l">${t("Unter der Grenze Sonnenstrom durchleiten")}</span>${info("passthrough", t("Unter der Grenze Sonnenstrom durchleiten"))}</div><button type="button" class="schalter" role="switch" id="dl" aria-labelledby="dl_l"></button></div>` +
-              step(NUM("passthrough_min"), t("Durchleiten ab"), "W") + `</div>`)}
+              step(NUM("passthrough_min"), t("Durchleiten ab"), "W") + `</div><div id="lp">${step(PRIO, t("Ladeprioritätslimit"), "%")}</div>`)}
           </div>
           <div class="regel">
             <div class="rkopf"><ha-icon icon="mdi:tune-variant"></ha-icon><b>${t("Speicher")}</b>${info("device", t("Speicher"))}<span id="r_geraet"></span></div>
@@ -1336,6 +1342,7 @@ class BatteryFeedInCard extends HTMLElement {
     t.classList.toggle("li", min > 60);
     t.style.left = `${min}%`;
     this.$("durch").hidden = !this._q.solar;
+    this.$("lp").hidden = this._zahl(PRIO) === null;
     const d = this._geraet();
     this._txt("r_geraet", this._t("{a} bis {b} W", { a: d.min, b: d.max }));
     this._txt("r_akku", gesperrt ? this._t("gesperrt bis {p} %", { p: Math.min(100, min + this._val(NUM("battery_release"))) }) : this._t("Akku frei"));

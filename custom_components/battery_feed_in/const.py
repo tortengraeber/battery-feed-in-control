@@ -24,6 +24,7 @@ CONF_SOLAR: Final = "solar"
 CONF_GRID: Final = "grid"
 CONF_GRID_INVERTED: Final = "grid_inverted"
 CONF_MEASUREMENT: Final = "measurement"
+CONF_CHARGE_PRIORITY: Final = "charge_priority"
 SOURCES: Final = (
     CONF_OUTPUT,
     CONF_BATTERY,
@@ -31,6 +32,7 @@ SOURCES: Final = (
     CONF_SOLAR,
     CONF_GRID,
     CONF_MEASUREMENT,
+    CONF_CHARGE_PRIORITY,
 )
 
 MODES: Final = ["pause", "off", "fixed", "schedule", "automatic"]
