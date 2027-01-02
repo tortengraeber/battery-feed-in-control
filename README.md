@@ -12,8 +12,8 @@ The integration is installed via HACS and set up without YAML.
 **[▶ Try the demo](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=en)**
 – usable in the browser, with invented readings.
 
-> **Beta:** So far only tested on one real device (Anker E1600). Please watch it closely at
-> first and [report](../../issues/new/choose) how it works with your battery system.
+> **Beta:** So far in use on two systems with an Anker E1600, other battery systems are not
+> tested yet. Please watch it closely at first and [report](../../issues/new/choose) how it works with your battery system.
 
 | Day, schedule | Evening, waiting for sun | Night, dark theme |
 |---|---|---|
@@ -55,7 +55,7 @@ AI mode) and choose the manual mode. Otherwise two controllers work against each
 
 | Battery system | Status |
 |---|---|
-| Anker Solarbank E1600 (1st generation) | in use on a real device; the project is derived from the [Anker version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
+| Anker Solarbank E1600 (1st generation) | running on two systems with an MI80 inverter, with and without a smart meter; the project is derived from the [Anker version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
 | Anker Solarbank 2 and 3, Zendure, Marstek, Hoymiles and others | not tested, depends on the entities above |
 
 **No suitable `number` entity?** Create a helper of the type “Number” (`input_number`),

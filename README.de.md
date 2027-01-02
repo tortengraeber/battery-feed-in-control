@@ -12,8 +12,8 @@ Integration wird über HACS installiert und ohne YAML eingerichtet.
 **[▶ Demo ausprobieren](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=de)**
 – bedienbar im Browser, mit erfundenen Messwerten.
 
-> **Beta:** Bisher nur an einem echten Gerät getestet (Anker E1600). Bitte beobachte es am Anfang
-> genau und [melde](../../issues/new/choose), wie es mit deinem Speicher läuft.
+> **Beta:** Bisher auf zwei Anlagen mit Anker E1600 im Einsatz, andere Speicher sind noch
+> nicht getestet. Bitte beobachte es am Anfang genau und [melde](../../issues/new/choose), wie es mit deinem Speicher läuft.
 
 | Tag, Zeitplan | Abend, wartet auf Sonne | Nacht, dunkles Design |
 |---|---|---|
@@ -56,7 +56,7 @@ KI-Modus) und wähle den manuellen Modus. Sonst arbeiten zwei Regelungen gegenei
 
 | Speicher | Stand |
 |---|---|
-| Anker Solarbank E1600 (1. Generation) | an einem echten Gerät im Einsatz; Ursprung des Projekts ist die [Anker-Version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
+| Anker Solarbank E1600 (1. Generation) | läuft auf zwei Anlagen mit Wechselrichter MI80, mit und ohne Smartmeter; Ursprung des Projekts ist die [Anker-Version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
 | Anker Solarbank 2 und 3, Zendure, Marstek, Hoymiles und andere | nicht getestet, hängt von den Entitäten oben ab |
 
 **Keine passende `number`-Entität?** Lege einen Helfer vom Typ „Nummer“
