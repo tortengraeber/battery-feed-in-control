@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.4.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.5.0 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
@@ -12,7 +12,7 @@ The integration is installed via HACS and set up without YAML.
 **[▶ Try the demo](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=en)**
 – usable in the browser, with invented readings.
 
-> **Beta:** So far only tested with simulated devices. Please watch it closely at
+> **Beta:** So far only tested on one real device (Anker E1600). Please watch it closely at
 > first and [report](../../issues/new/choose) how it works with your battery system.
 
 | Day, schedule | Evening, waiting for sun | Night, dark theme |
@@ -31,7 +31,7 @@ The integration is installed via HACS and set up without YAML.
 - Battery protection with a lower limit, optionally passing solar power through
 - Works without a smart meter, without a solar sensor and without an output switch
 - Minimum power, maximum power, step size and speed adjustable to the device
-- Card with energy flow, day timeline, wheel for all values, English and German
+- Card with energy flow, day timeline, energy in the battery in kWh, wheel for all values, English and German
 - Short explanation of every item in the card behind an i symbol
 
 ## Does it work with my battery system?
@@ -55,7 +55,7 @@ AI mode) and choose the manual mode. Otherwise two controllers work against each
 
 | Battery system | Status |
 |---|---|
-| Anker Solarbank E1600 (1st generation) | derived from the [special version](https://github.com/tortengraeber/anker-e1600-home-assistant), which is the better choice for it |
+| Anker Solarbank E1600 (1st generation) | in use on a real device; the project is derived from the [Anker version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
 | Anker Solarbank 2 and 3, Zendure, Marstek, Hoymiles and others | not tested, depends on the entities above |
 
 **No suitable `number` entity?** Create a helper of the type “Number” (`input_number`),
@@ -158,6 +158,7 @@ to “Fixed value” in this case.
 | **Battery system** | | |
 | Minimum / maximum power | 50 / 800 W | what the device can do, apart from 0 W |
 | Step size | 10 W | values are rounded to it |
+| Battery capacity | 0 Wh | display only: reserve, usable energy and remaining time; 0 hides it |
 | **Fixed value** | 200 W | |
 | **Schedule** | 06:00 200 W, 09:00 Automatic, 17:00 250 W, 22:00 100 W | |
 | **Automatic** | | |

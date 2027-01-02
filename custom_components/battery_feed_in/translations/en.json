@@ -146,6 +146,9 @@
       },
       "pv_delay": {
         "name": "Delay before switching"
+      },
+      "device_capacity": {
+        "name": "Battery system capacity"
       }
     },
     "select": {

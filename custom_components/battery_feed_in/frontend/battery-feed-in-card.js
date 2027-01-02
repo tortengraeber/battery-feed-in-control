@@ -4,7 +4,7 @@
  * eine Ressource im Dashboard ist nicht nötig.
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.4.0";
+const VERSION = "0.5.0";
 const BILDPFAD = "/battery_feed_in/images/";
 // Interne Namen. Die echten Entitäten nennt der Statussensor, siehe _id().
 const P = "bfc_";
@@ -14,6 +14,7 @@ const SEL = (k) => `input_select.${P}${k}`;
 const MODUS = SEL("mode");
 const DURCH = `input_boolean.${P}passthrough`;
 const PRIO = NUM("charge_priority");
+const KAPA = NUM("device_capacity");
 const NRS = [1, 2, 3, 4];
 
 const MODI = [
@@ -75,6 +76,12 @@ const EN = {
   "Größte Leistung": "Maximum power",
   "Schrittweite": "Step size",
   "{a} bis {b} W": "{a} to {b} W",
+  "Batteriekapazität": "Battery capacity",
+  "Reserve": "Reserve",
+  "Nutzbar": "Usable",
+  "Frei": "Empty",
+  "Reicht bei {w} W noch etwa {t}": "Lasts about {t} at {w} W",
+  "Energie im Speicher": "Energy in the battery",
   "Netzbezug mitteln über": "Average grid import over",
   "Speicher": "Battery system",
   "Unter der Grenze Sonnenstrom durchleiten": "Pass solar power through below the limit",
@@ -313,6 +320,10 @@ const INFO = {
     "Mehr wird nie eingespeist. Beachte die Grenze, die in deinem Land gilt.",
     "More than this is never fed in. Observe the limit that applies in your country.",
   ],
+  device_capacity: [
+    "Die Größe deines Akkus laut Datenblatt, mit allen Zusatzakkus. Damit zeigt die Karte die Energie in kWh.\n\nReserve: bleibt unter der Akku-Untergrenze stehen.\nNutzbar: kann noch eingespeist werden.\nFrei: Platz zum Laden.\n\nDie Restzeit ist ein Schätzwert ohne Verluste. 0 Wh blendet die Anzeige aus. Die Steuerung ändert sich dadurch nicht.",
+    "The size of your battery according to the data sheet, including expansion batteries. The card uses it to show the energy in kWh.\n\nReserve: stays in the battery below the lower limit.\nUsable: can still be fed in.\nEmpty: room for charging.\n\nThe remaining time is an estimate without losses. 0 Wh hides the display. It does not affect the control.",
+  ],
   device_step: [
     "Auf Vielfache davon werden alle Leistungen gerundet. 10 W passt meistens.",
     "All power values are rounded to multiples of this. 10 W fits most devices.",
@@ -455,6 +466,16 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .griff.zieht{z-index:1}
 .griff.zieht::before{transform:scale(2,1.25)}
 .griff:focus-visible::before{outline:2px solid var(--akz);outline-offset:3px}
+.energie{display:flex;gap:2px;height:22px;margin-top:12px;border-radius:7px;overflow:hidden}
+.energie i{display:block;background:var(--flaeche);transition:width .5s}
+.energie .voll{background:var(--akku)}
+.energie .res,.ezahl .res::before{background:repeating-linear-gradient(135deg,var(--akku) 0 3px,color-mix(in srgb,var(--akku) 35%,transparent) 3px 6px)}
+.ezahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;font-size:13px;color:var(--leise);font-variant-numeric:tabular-nums}
+.ezahl span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--flaeche);box-shadow:inset 0 0 0 1px var(--linie)}
+.ezahl .voll::before{background:var(--akku);box-shadow:none}
+.ezahl .res::before{box-shadow:none}
+.ezahl b{display:block;font-size:15px;font-weight:500;color:var(--txt);margin-top:2px}
+.erest{margin-top:8px;font-size:13px;color:var(--leise)}
 .enden{display:flex;justify-content:space-between;gap:12px;min-height:20px;margin-top:5px;font-size:12px;color:var(--leise);font-variant-numeric:tabular-nums}
 .enden .zieht,.marken .zieht{color:var(--txt);font-weight:500}
 .marken{position:relative;height:20px;font-size:12px;color:var(--leise);margin-top:5px}
@@ -817,6 +838,11 @@ class BatteryFeedInCard extends HTMLElement {
       werte.push(d.min);
       for (let v = Math.floor(d.min / d.step) * d.step + d.step; v < d.max; v += d.step) werte.push(v);
       if (d.max > d.min) werte.push(d.max);
+    } else if (id === KAPA) {
+      for (let v = 0; v <= g.max; v += v < 2000 ? 10 : v < 6000 ? 20 : 100) werte.push(v);
+      // Krumme Werte bleiben wählbar
+      const jetzt = this._wirksam(id);
+      if (!werte.includes(jetzt)) werte.push(jetzt), werte.sort((a, b) => a - b);
     } else for (let i = 0, n = Math.round((g.max - g.min) / g.step); i <= n; i++) werte.push(g.min + i * g.step);
     const ein = this._val(NUM("pv_min"));
     if (id === NUM("pv_off") && ein > 0) while (werte.length > 1 && werte[werte.length - 1] > ein) werte.pop();
@@ -1037,7 +1063,12 @@ class BatteryFeedInCard extends HTMLElement {
           </div>
           <div class="regel">
             <div class="rkopf"><ha-icon icon="mdi:tune-variant"></ha-icon><b>${t("Speicher")}</b>${info("device", t("Speicher"))}<span id="r_geraet"></span></div>
-            ${mehr(t("Anpassen"), step(NUM("device_min"), t("Kleinste Leistung"), "W") + step(NUM("device_max"), t("Größte Leistung"), "W") + step(NUM("device_step"), t("Schrittweite"), "W"))}
+            <div id="energie" hidden>
+              <div class="energie" id="e_balken" role="img"><i class="res" id="e_res"></i><i class="voll" id="e_voll"></i><i id="e_frei"></i></div>
+              <div class="ezahl"><span class="res">${t("Reserve")}<b id="z_res"></b></span><span class="voll">${t("Nutzbar")}<b id="z_voll"></b></span><span>${t("Frei")}<b id="z_frei"></b></span></div>
+              <div class="erest" id="e_rest"></div>
+            </div>
+            ${mehr(t("Anpassen"), step(KAPA, t("Batteriekapazität"), "Wh") + step(NUM("device_min"), t("Kleinste Leistung"), "W") + step(NUM("device_max"), t("Größte Leistung"), "W") + step(NUM("device_step"), t("Schrittweite"), "W"))}
           </div>
         </div>
       </div><div class="ver">Version ${VERSION}</div></div></ha-card>
@@ -1242,6 +1273,7 @@ class BatteryFeedInCard extends HTMLElement {
 
     if (modus === "Zeitplan") this._plan(m);
     this._regeln(m, pv, akku);
+    this._energie(pv, akku, ab);
   }
 
   _starts() {
@@ -1346,6 +1378,31 @@ class BatteryFeedInCard extends HTMLElement {
     const d = this._geraet();
     this._txt("r_geraet", this._t("{a} bis {b} W", { a: d.min, b: d.max }));
     this._txt("r_akku", gesperrt ? this._t("gesperrt bis {p} %", { p: Math.min(100, min + this._val(NUM("battery_release"))) }) : this._t("Akku frei"));
+  }
+
+  // Energie in kWh: Reserve unter der Untergrenze, nutzbar, frei
+  _energie(pv, akku, ab) {
+    const kap = this._zahl(KAPA) === null ? 0 : this._wirksam(KAPA);
+    const aus = !(kap > 0) || akku === null;
+    this.$("energie").hidden = aus;
+    if (aus) return;
+    const soc = clamp(0, 100, akku);
+    const res = Math.min(soc, this._val(NUM("battery_min")));
+    const teile = { res, voll: soc - res, frei: 100 - soc };
+    const z = (v) => v.toLocaleString(this._spr, { maximumFractionDigits: 2, minimumFractionDigits: 1 });
+    const kwh = (p) => `${z((kap * p) / 1e5)} kWh`;
+    for (const [k, p] of Object.entries(teile)) {
+      this.$("e_" + k).style.width = `${p}%`;
+      this._txt("z_" + k, kwh(p));
+    }
+    const text = `${this._t("Energie im Speicher")}: ${this._t("Reserve")} ${kwh(res)}, ${this._t("Nutzbar")} ${kwh(teile.voll)}, ${this._t("Frei")} ${kwh(teile.frei)}`;
+    if (this.$("e_balken").getAttribute("aria-label") !== text) this.$("e_balken").setAttribute("aria-label", text);
+    // Der Akku liefert nur, was die Sonne nicht deckt
+    const last = ab === null || (this._q.solar && pv === null) ? 0 : ab - (pv || 0);
+    const h = last > 10 ? (kap * teile.voll) / 100 / last : 0;
+    const zeit = h >= 10 ? `${Math.round(h)} h` : h >= 1 ? `${h.toLocaleString(this._spr, { maximumFractionDigits: 1 })} h` : `${Math.max(5, Math.round(h * 12) * 5)} min`;
+    this.$("e_rest").hidden = !(h > 0);
+    this._txt("e_rest", h > 0 ? this._t("Reicht bei {w} W noch etwa {t}", { w: Math.round(ab), t: zeit }) : "");
   }
 
   // Gewähltes Bild; fehlt eine Datei, erscheint die gezeichnete Szene

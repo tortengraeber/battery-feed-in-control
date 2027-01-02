@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 – 2027-01-02 (beta)
+
+- Battery capacity can be set under "Battery system". The card then shows reserve, usable
+  energy and empty space in kWh, and roughly how long the battery lasts
+
+---
+
+- Unter „Speicher“ lässt sich die Batteriekapazität angeben. Die Karte zeigt dann Reserve,
+  nutzbare Energie und freien Platz in kWh und wie lange der Akku ungefähr reicht
+
 ## 0.4.0 – 2027-01-01 (beta)
 
 - Optional charge priority limit, for example for the Anker Solarbank: select the entity

@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.4.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.5.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle
@@ -12,7 +12,7 @@ Integration wird über HACS installiert und ohne YAML eingerichtet.
 **[▶ Demo ausprobieren](https://tortengraeber.github.io/battery-feed-in-control/demo/?lang=de)**
 – bedienbar im Browser, mit erfundenen Messwerten.
 
-> **Beta:** Bisher nur mit simulierten Geräten getestet. Bitte beobachte es am Anfang
+> **Beta:** Bisher nur an einem echten Gerät getestet (Anker E1600). Bitte beobachte es am Anfang
 > genau und [melde](../../issues/new/choose), wie es mit deinem Speicher läuft.
 
 | Tag, Zeitplan | Abend, wartet auf Sonne | Nacht, dunkles Design |
@@ -31,7 +31,7 @@ Integration wird über HACS installiert und ohne YAML eingerichtet.
 - Akkuschutz mit Untergrenze, auf Wunsch wird Sonnenstrom durchgeleitet
 - Läuft auch ohne Smartmeter, ohne Solarsensor und ohne Schalter für die Abgabe
 - Kleinste und größte Leistung, Schrittweite und Tempo passend zum Gerät einstellbar
-- Karte mit Energiefluss, Tagesleiste und Auswahlrad, auf Deutsch und Englisch
+- Karte mit Energiefluss, Tagesleiste, Energie im Speicher in kWh und Auswahlrad, auf Deutsch und Englisch
 - Kurze Erklärung zu jedem Punkt der Karte hinter einem i-Symbol
 
 ## Funktioniert das mit meinem Speicher?
@@ -56,7 +56,7 @@ KI-Modus) und wähle den manuellen Modus. Sonst arbeiten zwei Regelungen gegenei
 
 | Speicher | Stand |
 |---|---|
-| Anker Solarbank E1600 (1. Generation) | Ursprung ist die [eigene Version](https://github.com/tortengraeber/anker-e1600-home-assistant), sie ist dafür die bessere Wahl |
+| Anker Solarbank E1600 (1. Generation) | an einem echten Gerät im Einsatz; Ursprung des Projekts ist die [Anker-Version](https://github.com/tortengraeber/anker-e1600-home-assistant) |
 | Anker Solarbank 2 und 3, Zendure, Marstek, Hoymiles und andere | nicht getestet, hängt von den Entitäten oben ab |
 
 **Keine passende `number`-Entität?** Lege einen Helfer vom Typ „Nummer“
@@ -161,6 +161,7 @@ diesem Fall auf „Fester Wert“ um.
 | **Speicher** | | |
 | Kleinste / größte Leistung | 50 / 800 W | was das Gerät kann, abgesehen von 0 W |
 | Schrittweite | 10 W | Werte werden darauf gerundet |
+| Batteriekapazität | 0 Wh | nur zur Anzeige: Reserve, nutzbare Energie und Restzeit; 0 blendet sie aus |
 | **Fester Wert** | 200 W | |
 | **Zeitplan** | 06:00 200 W, 09:00 Automatik, 17:00 250 W, 22:00 100 W | |
 | **Automatik** | | |

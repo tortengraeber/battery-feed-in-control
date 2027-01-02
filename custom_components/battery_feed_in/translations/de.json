@@ -146,6 +146,9 @@
       },
       "pv_delay": {
         "name": "Wartezeit vor dem Umschalten"
+      },
+      "device_capacity": {
+        "name": "Speicher Batteriekapazität"
       }
     },
     "select": {

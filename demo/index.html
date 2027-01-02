@@ -43,7 +43,7 @@ customElements.define('ha-card',class extends HTMLElement{});}
 // ha-card sitzt im Shadow-DOM: Rahmen wie in Home Assistant
 const put=(id,state,a={})=>S[id]={entity_id:id,state:String(state),attributes:{...(S[id]||{}).attributes,...a}};
 const W=(d,n,v,a)=>{ids[n]=d+'.'+E+n;put(ids[n],v,a)},N=(n,v,min,max,step)=>W('number',n,v,{min,max,step});
-N('device_min',50,0,1000,5);N('device_max',800,100,5000,50);N('device_step',10,1,100,1);
+N('device_min',50,0,1000,5);N('device_max',800,100,5000,50);N('device_step',10,1,100,1);N('device_capacity',1600,0,30000,1);
 N('fixed',200,0,5000,1);[200,150,250,100].forEach((v,i)=>N('power_'+(i+1),v,0,5000,1));
 N('target',30,0,500,10);[1,2,3,4].forEach(i=>{N('target_'+i,[30,30,50,0][i-1],0,500,10);N('min_'+i,0,0,5000,1);N('max_'+i,[400,800,600,300][i-1],0,5000,1)});N('min',0,0,5000,1);N('max',800,0,5000,1);N('tolerance',20,0,200,5);N('step',200,10,5000,10);N('interval',60,10,600,10);N('average',10,0,30,5);
 N('battery_min',15,0,95,1);N('battery_release',5,1,50,1);N('passthrough_min',150,0,5000,10);N('pv_min',150,0,5000,10);N('pv_off',50,0,5000,10);N('pv_delay',1,0,30,1);
