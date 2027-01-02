@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 – 2027-01-02 (beta)
+
+- Larger steps in the card: battery capacity 100 Wh, minimum power 10 W, step size 10 W
+
+---
+
+- Größere Schritte in der Karte: Batteriekapazität 100 Wh, kleinste Leistung 10 W,
+  Schrittweite 10 W
+
 ## 0.5.0 – 2027-01-02 (beta)
 
 - Battery capacity can be set under "Battery system". The card then shows reserve, usable

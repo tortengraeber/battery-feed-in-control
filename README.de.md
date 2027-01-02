@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.5.0 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.5.1 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle

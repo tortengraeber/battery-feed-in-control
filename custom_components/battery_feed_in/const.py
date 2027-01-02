@@ -64,9 +64,9 @@ class Zahl(NamedTuple):
 _W = ("W", "mdi:flash")
 ZAHLEN: Final[dict[str, Zahl]] = {
     # Was der Speicher kann
-    "device_min": Zahl(50, 0, 1000, 5, "W", "mdi:arrow-collapse-down"),
+    "device_min": Zahl(50, 0, 1000, 10, "W", "mdi:arrow-collapse-down"),
     "device_max": Zahl(800, 100, 5000, 50, "W", "mdi:arrow-collapse-up"),
-    "device_step": Zahl(10, 1, 100, 1, "W", "mdi:stairs"),
+    "device_step": Zahl(10, 10, 100, 10, "W", "mdi:stairs"),
     # Nur zur Anzeige in der Karte, 0 heißt: nicht angegeben
     "device_capacity": Zahl(0, 0, 30000, 1, "Wh", "mdi:battery-high"),
     "fixed": Zahl(200, 0, 5000, 1, *_W),

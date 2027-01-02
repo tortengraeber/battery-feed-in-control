@@ -4,7 +4,7 @@
  * eine Ressource im Dashboard ist nicht nötig.
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.5.0";
+const VERSION = "0.5.1";
 const BILDPFAD = "/battery_feed_in/images/";
 // Interne Namen. Die echten Entitäten nennt der Statussensor, siehe _id().
 const P = "bfc_";
@@ -839,7 +839,7 @@ class BatteryFeedInCard extends HTMLElement {
       for (let v = Math.floor(d.min / d.step) * d.step + d.step; v < d.max; v += d.step) werte.push(v);
       if (d.max > d.min) werte.push(d.max);
     } else if (id === KAPA) {
-      for (let v = 0; v <= g.max; v += v < 2000 ? 10 : v < 6000 ? 20 : 100) werte.push(v);
+      for (let v = 0; v <= g.max; v += 100) werte.push(v);
       // Krumme Werte bleiben wählbar
       const jetzt = this._wirksam(id);
       if (!werte.includes(jetzt)) werte.push(jetzt), werte.sort((a, b) => a - b);
