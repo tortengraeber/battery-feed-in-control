@@ -28,6 +28,8 @@ async def test_einrichten(hass, hass_client_no_auth):
     assert r["errors"] == {"switch": "needs_switch"}
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {**eingabe, "switch": "switch.s"})
     assert r["step_id"] == "device"
+    grenzen = {str(k): v.config["min"] for k, v in r["data_schema"].schema.items()}
+    assert grenzen == {"device_min": 100, "device_max": 100, "device_step": 10}
     vorschlag = {str(k): k.description["suggested_value"] for k in r["data_schema"].schema}
     assert vorschlag == {"device_min": 100, "device_max": 600, "device_step": 10}
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {**vorschlag, "device_min": 700})

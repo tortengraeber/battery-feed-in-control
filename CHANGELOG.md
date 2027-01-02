@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.2 – 2027-01-02 (beta)
+
+- Minimum and maximum power can only be set within the limits the battery system itself
+  reports, for example from 100 W with the Anker E1600
+
+---
+
+- Kleinste und größte Leistung lassen sich nur noch in den Grenzen einstellen, die der
+  Speicher selbst meldet, bei der Anker E1600 zum Beispiel ab 100 W
+
 ## 0.5.1 – 2027-01-02 (beta)
 
 - Larger steps in the card: battery capacity 100 Wh, minimum power 10 W, step size 10 W

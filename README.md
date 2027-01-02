@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](README.de.md)
 
-**Version 0.5.1 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
+**Version 0.5.2 (beta)** · [Changes](CHANGELOG.md) · [MIT licence](LICENSE)
 
 Controls how much power your battery system feeds into the house, independent of the
 manufacturer: as a fixed value, by schedule, or automatically based on a smart meter.
@@ -156,7 +156,7 @@ to “Fixed value” in this case.
 | Setting | Default | Meaning |
 |---|---|---|
 | **Battery system** | | |
-| Minimum / maximum power | 50 / 800 W | what the device can do, apart from 0 W |
+| Minimum / maximum power | 50 / 800 W | what the device can do, apart from 0 W; the selection starts at the limit the device reports |
 | Step size | 10 W | values are rounded to it |
 | Battery capacity | 0 Wh | display only: reserve, usable energy and remaining time; 0 hides it |
 | **Fixed value** | 200 W | |

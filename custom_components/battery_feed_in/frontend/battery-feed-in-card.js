@@ -4,7 +4,7 @@
  * eine Ressource im Dashboard ist nicht nötig.
  * https://github.com/tortengraeber/battery-feed-in-control (MIT)
  */
-const VERSION = "0.5.1";
+const VERSION = "0.5.2";
 const BILDPFAD = "/battery_feed_in/images/";
 // Interne Namen. Die echten Entitäten nennt der Statussensor, siehe _id().
 const P = "bfc_";
@@ -655,10 +655,18 @@ class BatteryFeedInCard extends HTMLElement {
   }
 
   // „Wieder aus unter“ wirkt höchstens bis „Einspeisen erst ab“, der gespeicherte Wert bleibt
-  _wirksam(id) {
+  _wirksamRoh(id) {
     const v = this._val(id) || 0;
     const ein = this._val(NUM("pv_min"));
     return id === NUM("pv_off") && ein > 0 ? Math.min(v, ein) : v;
+  }
+
+  // Grenzen des Speichers gelten auch dann, wenn etwas anderes eingestellt ist
+  _wirksam(id) {
+    const v = this._wirksamRoh(id);
+    if (id !== NUM("device_min") && id !== NUM("device_max")) return v;
+    const k = this._kann();
+    return Math.min(k.max, Math.max(k.min, v));
   }
 
   _setze(id, v, warte = 0) {
@@ -697,15 +705,26 @@ class BatteryFeedInCard extends HTMLElement {
       const d = this._geraet();
       g.max = d.max;
       g.step = d.step;
+    } else if (id === NUM("device_min") || id === NUM("device_max")) {
+      const k = this._kann();
+      g.min = Math.max(id === NUM("device_min") ? 10 : g.min, k.min);
+      g.max = Math.max(g.min, Math.min(g.max, k.max));
     } else if (/_pv_(min|off)$/.test(id)) g.max = Math.max(1000, this._geraet().max);
     else if (/_passthrough_min$/.test(id)) g.max = this._geraet().max;
     return g;
   }
 
+  // Was die Ausgangsleistung des Speichers laut Home Assistant zulässt
+  _kann() {
+    const a = (this._st(this._q.output) || {}).attributes || {};
+    return { min: +a.min || 0, max: +a.max || Infinity };
+  }
+
   // Was der Speicher kann, eingestellt unter „Speicher“
   _geraet() {
-    const max = this._val(NUM("device_max")) || 800;
-    return { min: Math.min(max, Math.max(1, this._val(NUM("device_min")) || 0)), max, step: this._val(NUM("device_step")) || 10 };
+    const k = this._kann();
+    const max = Math.max(k.min, Math.min(k.max, this._val(NUM("device_max")) || 800));
+    return { min: Math.min(max, Math.max(1, k.min, this._val(NUM("device_min")) || 0)), max, step: this._val(NUM("device_step")) || 10 };
   }
 
   // 0 oder in den Grenzen und im Raster des Speichers
@@ -843,6 +862,10 @@ class BatteryFeedInCard extends HTMLElement {
       // Krumme Werte bleiben wählbar
       const jetzt = this._wirksam(id);
       if (!werte.includes(jetzt)) werte.push(jetzt), werte.sort((a, b) => a - b);
+    } else if (id === NUM("device_min") || id === NUM("device_max")) {
+      // Erst die Grenze selbst, dann glatte Werte
+      for (let v = g.min; v < g.max; v = (Math.floor(v / g.step) + 1) * g.step) werte.push(v);
+      werte.push(g.max);
     } else for (let i = 0, n = Math.round((g.max - g.min) / g.step); i <= n; i++) werte.push(g.min + i * g.step);
     const ein = this._val(NUM("pv_min"));
     if (id === NUM("pv_off") && ein > 0) while (werte.length > 1 && werte[werte.length - 1] > ein) werte.pop();

@@ -106,7 +106,8 @@ class FeedInConfigFlow(ConfigFlow, domain=DOMAIN):
             {
                 vol.Required(k): selector.NumberSelector(
                     selector.NumberSelectorConfig(
-                        min=ZAHLEN[k].min,
+                        # Weniger als die Entität zulässt, ist nicht möglich
+                        min=ZAHLEN[k].min if k == "device_step" else max(ZAHLEN[k].min, lo),
                         max=ZAHLEN[k].max,
                         step=1,
                         unit_of_measurement="W",

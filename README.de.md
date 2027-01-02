@@ -2,7 +2,7 @@
 
 [English](README.md) · **Deutsch**
 
-**Version 0.5.1 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
+**Version 0.5.2 (Beta)** · [Änderungen](CHANGELOG.md) · [MIT-Lizenz](LICENSE)
 
 Steuert unabhängig vom Hersteller, wie viel Strom dein Batteriespeicher ins Haus
 einspeist: als fester Wert, nach Zeitplan oder automatisch nach einem Smartmeter. Alle
@@ -159,7 +159,7 @@ diesem Fall auf „Fester Wert“ um.
 | Einstellung | Startwert | Bedeutung |
 |---|---|---|
 | **Speicher** | | |
-| Kleinste / größte Leistung | 50 / 800 W | was das Gerät kann, abgesehen von 0 W |
+| Kleinste / größte Leistung | 50 / 800 W | was das Gerät kann, abgesehen von 0 W; die Auswahl beginnt bei der Grenze, die es selbst meldet |
 | Schrittweite | 10 W | Werte werden darauf gerundet |
 | Batteriekapazität | 0 Wh | nur zur Anzeige: Reserve, nutzbare Energie und Restzeit; 0 blendet sie aus |
 | **Fester Wert** | 200 W | |
